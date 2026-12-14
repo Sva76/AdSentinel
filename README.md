@@ -161,6 +161,12 @@ best configuration per target.
 **Level 3 – Regression**: ridge produces baseline predictions, XGBoost learns residual
 nonlinear structure, out-of-fold stacking prevents leakage between the two levels.
 
+> **December 2026: the linker was tested and kept.** A pre-registered comparison of the
+> two representations — `VH + GGGGSGGGGSGGGGS + VL` against plain `VH + VL`, both arms
+> matched — came out **null**: 0 of 8 primary assays favour either one. See
+> [`docs/linker_comparison.md`](docs/linker_comparison.md), which also records why its
+> negative control fired and what that exposed about the statistic used.
+
 Every fitted transformation is fitted **once, on the training rows only**, and reused
 everywhere else. Three bugs of that one family were found and fixed in December 2026:
 the PCA was fitted on all rows inside the CV (leaking the validation fold), `predict.py`
