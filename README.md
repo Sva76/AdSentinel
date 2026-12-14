@@ -226,16 +226,20 @@ Titer −0.028.
 > heldout figures above are **probably** not an artefact of the zero-fill, and the
 > narrower claim is the certain one: nothing in this repository reproduces them.
 >
-> **A separate defect in the same path has since been measured**, and it is the better
-> explanation of these figures. The private archive of heldout embeddings was generated
-> **without the 15-residue linker** that the training vectors use: 80/80 heldout tensors
-> match `len(VH) + len(VL)` exactly, and the 246 training generation logs record the
-> embedded string as `VH + linker + VL`, character-for-character, 246/246. Both sides are
-> measured. Training and test features were built two different ways.
-> The linker is 6.1% of the pooled residues, so the perturbation is small but systematic
-> — which fits what is seen here better than overfitting does, since it predicts that the
-> strongest target survives and the weak ones do not. See
-> [`data/README.md`](data/README.md).
+> **A separate defect in the same path has been measured**: the private archive of
+> heldout embeddings was generated **without the 15-residue linker** that the training
+> vectors use. 80/80 heldout tensors match `len(VH) + len(VL)` exactly, and the 246
+> training generation logs record the embedded string as `VH + linker + VL`,
+> character-for-character, 246/246. Both sides measured. Training and test features were
+> built two different ways. See [`data/README.md`](data/README.md).
+>
+> **That defect does not explain these figures.** An earlier version of this note claimed
+> it was a better explanation than overfitting. A pre-registered experiment has since
+> tested that claim and it does not hold — see
+> [`docs/mismatch_experiment.md`](docs/mismatch_experiment.md). On the primary endpoint no
+> assay met the decision rule; on the secondary the cost is real but small, +0.04 to
+> +0.08, against observed drops of 0.31 to 0.38. At the most favourable reading the
+> mismatch accounts for roughly 6% to 26% of the collapse. The rest is something else.
 > Regenerating heldout embeddings would be required, and is now possible:
 > [`data/README.md`](data/README.md) documents the original generation procedure, which
 > was recovered in December 2026 and verified against the stored per-residue embeddings

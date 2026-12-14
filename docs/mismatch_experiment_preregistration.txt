@@ -1,0 +1,83 @@
+
+AdSentinel embedding-mismatch experiment - pre-registration
+===========================================================
+
+QUESTION
+  The 246 training vectors were pooled over VH + GGGGSGGGGSGGGGS + VL.
+  The 80 competition heldout embeddings were pooled over plain VH + VL.
+  What does that mismatch cost in predictive performance?
+
+DESIGN  2x2, on the 246 GDPa1 antibodies, official cluster-aware folds
+  (hierarchical_cluster_IgG_isotype_stratified_fold).
+
+      arm   train on        validate on
+      A     with linker     with linker      (the original condition)
+      B     with linker     without linker   (simulates the submitted error)
+      C     without linker  without linker   (the alternative procedure)
+      D     without linker  with linker      (inverse mismatch, symmetry check)
+
+  Every arm uses the same folds, the same seeds and the same algorithm. The ONLY
+  thing that differs is which embedding file supplies the 1280-dim block.
+
+PRIMARY ENDPOINT
+  delta_AB = rho(A) - rho(B), paired within seed and fold, ESM-only ridge
+  (RidgeCV over alphas 1e-3..1e3, standardised inside the training fold),
+  out-of-fold Spearman, on the five submission assays:
+      HIC, AC-SINS_pH7.4, PR_CHO, Tm2, Titer
+
+  Ridge is primary rather than the full Click + XGBoost stack because the
+  question is about the representation, not the stack, and the stack adds two
+  stochastic stages whose seed-to-seed spread is 0.023 typical - measured on
+  this project, four seeds, five assays.
+
+SECONDARY ENDPOINT
+  The same delta_AB on the full AdSentinel 2.7 pipeline (Click + XGBoost),
+  which is what was actually submitted.
+
+ALSO REPORTED, pre-specified, not primary
+  delta_CA = rho(C) - rho(A): is the plain procedure better than the linker one?
+  delta_DC = rho(D) - rho(C): is the inverse mismatch symmetric?
+  The same four arms on the remaining eight GDPa1 assays.
+
+RANDOMNESS
+  The primary endpoint has none: ridge with the official fold column and
+  RidgeCV's internal alpha search is deterministic, so a seed changes nothing
+  and no seed average is taken. Its uncertainty comes from which antibodies are
+  in the sample, and that is what the bootstrap below resamples.
+  The secondary endpoint does have randomness, in Click's inner split and in
+  XGBoost, so it is run over 10 seeds: 1, 7, 13, 42, 101, 123, 777, 2024,
+  20261214, 31337. Within a seed all four arms share folds and splits; the
+  comparison is paired, because an unpaired one would be swamped - the measured
+  seed-to-seed spread of that pipeline is 0.023 typical, which is the size of
+  the effect being looked for.
+
+STATISTICS
+  PRIMARY: delta_AB per assay from the out-of-fold predictions. Interval from a
+  paired bootstrap over antibodies, 4000 resamples, percentile CI; p is the
+  share of resamples at or below zero, resolution 2/4000 = 5e-4. Multiplicity:
+  Benjamini-Hochberg across the five primary assays.
+  SECONDARY: delta_AB per seed and assay. Reported: all 10 per-seed deltas,
+  their mean, their range, and the number of seeds sharing the sign.
+
+DECISION RULE, fixed in advance
+  PRIMARY: the mismatch is called costly on an assay if delta_AB > 0 and its 95%
+  paired bootstrap CI excludes zero after BH. Both, or the result is null.
+  SECONDARY: reported as supporting only if delta_AB has the same sign in at
+  least 9 of the 10 seeds. It cannot overturn a null primary.
+
+GATE, before any arm is run
+  Ten of the 246 are regenerated WITH the linker in this notebook and compared
+  against the stored vectors. If the maximum absolute component difference
+  exceeds 1e-4, the generation setup does not reproduce the original and the
+  experiment STOPS. Without this gate a difference between arms could be an
+  artefact of this notebook rather than of the linker.
+
+WHAT THIS CANNOT ESTABLISH
+  It measures the mismatch penalty with the antibody population held constant.
+  The real heldout also changed population (GDPa3: 100% IgG1, enriched for long
+  CDR-H3). So delta_AB is an UPPER BOUND on the share of the observed heldout
+  collapse attributable to the mismatch, not a decomposition of it.
+
+NEGATIVE RESULT
+  If delta_AB does not meet the decision rule, that is reported as the finding.
+  No arm, seed or assay is dropped after the fact.
