@@ -84,6 +84,43 @@ noise by construction" contradicts this repository's own reliability document, w
 the Purity ceiling is **not** bounded away from zero and its interval reaches 0.57. A
 negative control must be something that *cannot* carry signal. Purity was never that.
 
+## A cross-assay pattern, found after the fact
+
+Eleven of the thirteen assays have a positive mean Δ — everything except AC-SINS pH 7.4
+(−0.010) and Purity (−0.150). A sign test across assays gives p = 0.023.
+
+**This is exploratory and weaker than it looks**, for two reasons that have to travel with
+the number:
+
+- **It was not pre-specified.** The registered rule was per-assay. A pattern across assays
+  was noticed after seeing the table, which is the circumstance the pre-registration
+  exists to make visible.
+- **The thirteen assays are not independent.** They are measured on the same 246
+  antibodies and several are biophysically related: pairwise |Spearman| between the
+  columns has a median of 0.113 but reaches 0.785, with 19% of pairs above 0.3. A sign
+  test assumes independence, so the effective number of tests is below thirteen and the
+  nominal p is optimistic by an unknown factor.
+
+What it is worth saying: no single assay is distinguishable, and the direction leans one
+way more often than a coin would. That is a reason to design a test for it, not to
+conclude it.
+
+## Three limitations in how this was analysed
+
+Raised in review and all three correct.
+
+1. **The bootstrap resamples antibodies, not clusters.** The folds are cluster-aware
+   precisely because antibodies within a hierarchical cluster are not independent, and
+   the interval ignores that structure. A cluster bootstrap would give **wider**
+   intervals. Every null here would stay null; the one result that is "significant" —
+   Purity, the control — would become less so.
+2. **The archive does not ship per-antibody predictions**, so the bootstrap cannot be
+   recomputed from it. The notebook deletes them before packaging, to keep the zip small.
+   That was the wrong trade: it makes the headline statistic unverifiable by anyone but
+   the person who ran it. A re-run should keep them.
+3. **The permutation null is still missing.** As above, it is the control this design
+   needs, and nothing here substitutes for it.
+
 ## What this does and does not establish
 
 - **Neither representation is generally better** on these 246 antibodies. Nothing in the
