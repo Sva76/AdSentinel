@@ -1,0 +1,64 @@
+
+AdSentinel 2.7a vs 2.7b - pre-registration
+==========================================
+
+QUESTION
+  Both arms matched (trained and validated on the same representation):
+      A / "2.7a"  embeddings pooled over VH + GGGGSGGGGSGGGGS + VL
+      C / "2.7b"  embeddings pooled over plain VH + VL
+  Is either representation better? delta = rho(C) - rho(A); positive favours plain.
+
+WHY THIS IS NOT A FRESH QUESTION, AND WHAT IS DONE ABOUT IT
+  The lead comes from the mismatch experiment of 14 December 2026, which reported
+  delta(C-A) on five assays - PR_CHO +0.042 (10/10 seeds) and Tm2 +0.045 (9/10)
+  consistently favouring plain, HIC and Titer at 5/10 and 6/10 (noise), AC-SINS
+  against. A test of that lead on those same five assays would be circular.
+  So the PRIMARY endpoint is the EIGHT assays that did not generate it:
+      Purity, SEC %Monomer, SMAC, HAC, PR_Ova, AC-SINS pH 6.0, Tonset, Tm1
+  Those eight are out-of-sample for the hypothesis even though the antibodies are
+  the same 246. The five that generated it are secondary, and cannot establish the
+  general claim.
+
+MODEL
+  The full AdSentinel 2.7 pipeline (Click + XGBoost), NOT ridge. In the mismatch
+  experiment ridge was chosen as primary for its low variance and turned out to be
+  relatively insensitive to representation-level effects, which linear models can
+  partly absorb. That was a design error there; it is not repeated here.
+
+DESIGN
+  246 GDPa1 antibodies, official cluster-aware folds
+  (hierarchical_cluster_IgG_isotype_stratified_fold).
+  10 seeds: 1, 7, 13, 42, 101, 123, 777, 2024, 20261214, 31337.
+  Within a seed both arms share folds and splits; the comparison is paired.
+  No embeddings are generated: both vector files are reused unchanged.
+
+STATISTICS
+  Per assay: delta per seed (10 values), their mean, range and sign count.
+  Interval: paired bootstrap over antibodies, 4000 resamples, percentile CI,
+  computed on the SEED-MEDIAN out-of-fold prediction per antibody, so the interval
+  speaks to which antibodies are in the sample rather than to the seed.
+  Multiplicity: Benjamini-Hochberg across the eight primary assays.
+
+DECISION RULE, fixed in advance
+  An assay favours one representation if its delta has that sign, its 95% CI
+  excludes zero after BH, and the sign agrees in at least 9 of the 10 seeds.
+  THE GENERAL CLAIM - "the plain representation is better" - is supported only if
+  at least two of the eight primary assays favour plain by that rule and NONE
+  favours the linker by it. Otherwise the finding is reported as: no general
+  difference, with whatever per-assay effects there are named as local.
+
+NEGATIVE CONTROL, pre-specified
+  Purity is among the eight. Its published column has a split-half reliability of
+  -0.062, 95% CI [-0.396, +0.185] (docs/assay_reliability.md), i.e. no reproducible
+  ranking to predict. Any delta on Purity is noise by construction. If Purity comes
+  out "significant" by the rule above, the analysis is miscalibrated and the whole
+  result is to be treated as such rather than reported.
+
+WHAT THIS CANNOT ESTABLISH
+  Nothing about GDPa3 or about the competition heldout. The antibodies are the same
+  246 throughout, so a representation that suits this set may not generalise.
+  A representation difference is not a mechanism: neither arm explains WHY.
+
+NEGATIVE RESULT
+  If the rule is not met, that is the finding. No assay, seed or arm is dropped
+  after the fact, and the primary set is not swapped for the secondary one.
