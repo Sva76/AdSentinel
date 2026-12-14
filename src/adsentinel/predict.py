@@ -50,10 +50,19 @@ def run_train_and_predict(
     print(f"  Train - Global: {X_global_train.shape[1]} | Zoom: {X_zoom_train.shape[1]} | ESM: {X_esm_train.shape[1]}")
 
     # --- Build feature blocks for heldout ---
+    # build_esm_features raises if any antibody has no embedding. That is deliberate:
+    # it used to zero-fill silently, and since none of the competition heldout
+    # antibodies are in the shipped vectors file, that produced an all-zero ESM block
+    # and near-constant predictions that still wrote out as a submission.
     print("Building heldout feature blocks...")
     X_global_held = build_global_features(heldout_df)
     X_zoom_held = build_zoom_features(heldout_df)
-    X_esm_held = build_esm_features(heldout_df)
+    try:
+        X_esm_held = build_esm_features(heldout_df)
+    except ValueError as exc:
+        raise ValueError(
+            f"Cannot predict on the heldout set: {exc}"
+        ) from exc
 
     if not has_esm or X_esm_held is None:
         X_esm_held = np.zeros((len(heldout_df), 1))

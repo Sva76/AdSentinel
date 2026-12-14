@@ -127,12 +127,16 @@ best configuration per target.
 **Level 3 – Regression**: ridge produces baseline predictions, XGBoost learns residual
 nonlinear structure, out-of-fold stacking prevents leakage between the two levels.
 
-The PCA, where a configuration uses one, is fitted **inside the training fold only** and
-reused on the validation fold and on the heldout set. (Both the CV leakage and a
-second bug — two independently fitted PCA bases in `predict.py`, which silently sent
-trained coefficients onto different axes — were found and fixed in December 2026. No
-published figure in this README was affected: the PCA configurations never won the
-Click vote on the targets reported here.)
+Every fitted transformation is fitted **once, on the training rows only**, and reused
+everywhere else. Three bugs of that one family were found and fixed in December 2026:
+the PCA was fitted on all rows inside the CV (leaking the validation fold), `predict.py`
+fitted it twice independently (two different bases, so trained coefficients landed on
+the wrong axes), and the isotype one-hot was built with `pd.get_dummies` on whichever
+frame was being encoded, so its columns did not mean the same thing in training and at
+prediction time. None of the three changed a published figure — the first two because
+the PCA configurations never won the Click vote on the targets reported here, the third
+because the training set contains all three isotypes either way. All five CV
+correlations reproduce to the digit after the fixes.
 
 ## CDR zoom features
 
@@ -162,6 +166,35 @@ PR_CHO 0.177, Titer 0.091 (n.s.).
 
 Heldout set (competition submission): HIC 0.495, Tm2 0.203, PR_CHO 0.054, AC-SINS 0.038,
 Titer −0.028.
+
+> **The heldout path in this repository cannot reproduce that submission, and did not
+> produce it.** Two bugs, both fixed in December 2026, made `python -m adsentinel.predict`
+> incapable of generating a valid submission:
+>
+> 1. **No embeddings exist for the heldout antibodies.** The competition heldout set is
+>    GDPa3, whose 80 antibodies share no identifier with the 246 in the ESM vectors file
+>    — the match rate is **0/80**. `build_esm_features` filled the gap with 1280-dimensional
+>    zero vectors and printed `[ESM] Matched 0/80` as if it were a statistic. An all-zero
+>    input is a point the model never sees in training, where every component is non-zero
+>    (up to |4.98|); with the block zeroed, prediction spread collapses by 6–14× and the
+>    ranking no longer even agrees with a model trained without ESM (ρ = 0.05–0.24, negative
+>    on Tm2). It is now a hard error.
+> 2. **The isotype one-hot was not aligned.** GDPa1 holds IgG1/IgG2/IgG4 (9 global
+>    features), GDPa3 is 100% IgG1 (7), so the script died on a shape mismatch. A heldout
+>    set of IgG1 and IgG4 would instead have matched at 8 columns on both sides and fed
+>    IgG4's indicator into the column learned as IgG2 — no error, wrong answer.
+>
+> HIC = 0.495 is not compatible with a zero-filled ESM block, so the submitted
+> predictions were evidently generated elsewhere (a notebook) with real embeddings for
+> the 80, and the heldout figures above are **not** an artefact of the zero-fill. What
+> follows is narrower and still true: nothing in this repository reproduces them.
+> Regenerating heldout embeddings would be required, and
+> [`data/README.md`](data/README.md) records that the original generation procedure is
+> not preserved here.
+>
+> The collapse from CV to heldout on PR_CHO, AC-SINS and Titer is consistent with the
+> competition's own published finding, that cross-validation scores on the public
+> training set systematically exceeded held-out performance across submissions.
 
 > **Reproduction note, December 2026.** Two figures in this table did not reproduce on
 > a first re-run. The cause has since been established, and it is not the embedding
@@ -229,7 +262,10 @@ python -m adsentinel.train_cv \
   --out-csv outputs/gdpa1_cv_predictions.csv
 ```
 
-Train on the full dataset and generate heldout predictions:
+Train on the full dataset and generate heldout predictions. **This requires ESM-2
+embeddings for the antibodies being predicted**; the vectors file covers the 246 GDPa1
+training antibodies only, so on the competition heldout set this now stops with an
+error instead of silently predicting from zeros:
 
 ```bash
 python -m adsentinel.predict \
@@ -311,6 +347,9 @@ What is **not** reproducible, stated plainly:
 - One of the five figures in the 2.7 results table (Tm2) does not reproduce under any
   seed tried; the other four fall inside the seed-to-seed range. See the reproduction
   note above.
+- The heldout submission is **not reproducible from this repository at all**, for the
+  reasons given under the heldout figures: there are no embeddings for those 80
+  antibodies here, and the procedure that generated the original ones is not preserved.
 - The section 1 reliability analysis and the 3D results **do** reproduce bit-identically
   from the scripts and notebooks here, given the official dataset.
 
