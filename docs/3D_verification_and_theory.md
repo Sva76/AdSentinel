@@ -1,3 +1,9 @@
+> **Note added December 2026.** This design note was written before any structures were available,
+> and is kept as written. The pipeline actually built uses ABodyBuilder2, not AlphaFold2/ESMFold, so
+> the pLDDT and PAE sections below do not apply, and several of the geometric descriptors proposed
+> here were measured to be chain-length proxies. What was measured is recorded in
+> [`3D_results.md`](3D_results.md). The masking strategy proposed in section 2 was kept and is correct.
+
 AdSentinel 2.6 – Documento
 ——————————————————–
 AdSentinel – 3D Structural Verification Guide (Technical Note)

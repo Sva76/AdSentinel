@@ -2,6 +2,11 @@
 
 AdSentinel 2.7 is an adaptive sequence-based model for predicting antibody developability properties on the **GDPa1 dataset** (Ginkgo Antibody Developability Benchmark).
 
+> **December 2026 addendum.** A 3D structural layer has since been built and measured on all 326
+> GDPa1 antibodies. Some statements below are superseded by that work — see
+> [`docs/3D_results.md`](docs/3D_results.md). The text below is kept as originally written, because
+> it was accurate when written; superseded is not the same as wrong.
+
 The model operates on three feature blocks:
 
 - **Block 1 – Body** (global): sequence physicochemical features + isotype encoding
@@ -19,6 +24,10 @@ Each antibody property responds to a different level of structural information:
 - **HIC** (hydrophobicity) is driven by global sequence composition → Click selects full ESM
 - **Tm2** (thermostability) depends on 3D packing → Click selects compressed ESM + CDR zoom
 - **AC-SINS** (self-association) depends on surface patches → Click adapts per fold
+
+> Superseded in part: on HIC, 14 geometric descriptors alone reach ρ = 0.563 against 0.531 for ESM-2
+> alone, so HIC is not driven by sequence composition alone. See
+> [`docs/3D_results.md`](docs/3D_results.md) §3–4.
 
 The mechanism uses nested CV:
 
@@ -183,6 +192,12 @@ These features model the antibody's "clamp" regions that drive non-specific inte
 
 **3D structural extension**: A structural layer has been designed and validated on a single AlphaFold-Multimer structure. Planned features include radius of gyration, SASA, VH–VL interface compactness, pLDDT confidence metrics, and PAE cross-chain scores. See `docs/` for the full design document.
 
+> **Done, December 2026** — see [`docs/3D_results.md`](docs/3D_results.md). 326 structures were built
+> with ABodyBuilder2 rather than AlphaFold-Multimer, so pLDDT and PAE do not exist in this pipeline
+> (the equivalent is the four-model ensemble spread, in Å²), and radius of gyration was dropped after
+> being measured as a chain-length proxy. Incremental value is confirmed for HIC and SMAC only, and
+> is demonstrated on short-CDR-H3 antibodies — not on the regime the heldout set is enriched for.
+
 **Per-target model specialization**: The Click mechanism could be extended to also select different model hyperparameters (not just feature sets) per target.
 
 ---
@@ -203,12 +218,18 @@ AdSentinel/
 │       ├── train_cv.py        # Click cross-validation
 │       └── predict.py         # Click train + heldout prediction
 │
+├── notebooks/                 # 3D structural layer (December 2026)
+│   ├── AdSentinel_3D_01_ABodyBuilder2.ipynb        # 326 structures + features
+│   ├── AdSentinel_3D_02_Predictive_Validation.ipynb # confirmatory comparison
+│   └── AdSentinel_3D_03_Diagnostica.ipynb           # diagnostics
+│
 ├── docs/
-│   └── 3D_verification_and_theory.md # 3D structural extension design document
+│   ├── 3D_verification_and_theory.md # 3D structural extension design document
+│   └── 3D_results.md          # December 2026 addendum: what was measured
 │
 ├── data/
-│   ├── README.md              # instructions to obtain GDPa1
-│   └── AbSentinel_vectors_1280.csv  # ESM-2 pre-computed embeddings
+│   └── README.md              # how to obtain GDPa1 and regenerate the derived files
+│                              # (no data is versioned: see that file for the reason)
 │
 └── outputs/                   # generated prediction files (created at runtime)
 ```
@@ -226,7 +247,33 @@ The model uses:
 - Out-of-fold stacking to prevent leakage
 - Explicit three-block feature computation pipeline
 
-All results reported in this README are fully reproducible from the published code and data.
+The results in this README require the official GDPa1 CSV from Ginkgo and the pre-computed ESM-2
+embeddings, neither of which is versioned here — `data/README.md` explains why and how to obtain
+them, and records one real gap: the exact generation procedure for the original embeddings is not
+preserved in this repository. The 3D results are reported separately in
+[`docs/3D_results.md`](docs/3D_results.md), with their own status labels: one confirmatory comparison,
+the rest exploratory.
+
+---
+
+# Data attribution
+
+This work is built on the **GDPa1** dataset (Ginkgo Antibody Developability Benchmark), published by
+Ginkgo Datapoints:
+
+> **GDPa1**, © Ginkgo Datapoints — https://huggingface.co/datasets/ginkgo-datapoints/GDPa1
+> Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) for commercial use not involving
+> the sale, transfer or licensing of the dataset or of any data or information contained in it, as
+> stated in the dataset's `LICENSE.md`.
+
+No GDPa1 data, and no file derived from it, is redistributed in this repository — see
+[`data/README.md`](data/README.md) for what must be obtained from the official source and why.
+The Spearman correlations reported here and in `docs/` are results computed on that dataset, not
+the dataset. The Apache 2.0 licence of this repository covers the code and documentation only.
+
+Structures are predicted with **ABodyBuilder2** (ImmuneBuilder; Abanades et al., *Communications
+Biology*, 2023) and numbered with **ANARCI**; embeddings come from **ESM-2**
+(`esm2_t33_650M_UR50D`). None of these models' weights are redistributed here either.
 
 ---
 

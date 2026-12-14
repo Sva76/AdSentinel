@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+title: AdSentinel
+message: If you use this software or its results, please cite it.
+type: software
+authors:
+  - family-names: Vargiu
+    given-names: Simona
+repository-code: https://github.com/Sva76/AdSentinel
+license: Apache-2.0
+abstract: >-
+  Adaptive model for antibody developability prediction on the GDPa1 benchmark,
+  combining sequence descriptors, CDR-region metrics and ESM-2 embeddings, with
+  a per-property feature-selection mechanism, and a structural layer built on
+  ABodyBuilder2-predicted Fv structures.
