@@ -115,6 +115,41 @@ def load_esm_vectors(path=None):
 
 # --- Feature block builders ---
 
+# Heavy-chain isotypes, in a FIXED order. The one-hot encoding must mean the same
+# thing in training and at prediction time, so the categories cannot be inferred from
+# whichever frame is being encoded. pd.get_dummies did infer them, and that was a bug:
+# GDPa1 contains IgG1, IgG2 and IgG4 (9 global features) while the competition heldout
+# set is 100% IgG1 (7 global features), so predict.py died on a shape mismatch. Worse,
+# a heldout set containing IgG1 and IgG4 would have produced 8 columns on both sides
+# and silently fed IgG4's indicator into the column the model had learned as IgG2.
+ISOTYPES = ("IgG1", "IgG2", "IgG4")
+
+
+def _isotype_onehot(values):
+    """One-hot encode heavy-chain isotype against ISOTYPES, in that fixed order.
+
+    An isotype outside ISOTYPES encodes as all-zero rather than silently adding a
+    column, which would again change the width of the feature matrix. It is reported,
+    because an all-zero row means the model sees no isotype at all.
+    """
+    values = pd.Series(values).fillna("UNK").astype(str)
+    out = np.zeros((len(values), len(ISOTYPES)), dtype=float)
+    for i, v in enumerate(values):
+        if v in ISOTYPES:
+            out[i, ISOTYPES.index(v)] = 1.0
+
+    unknown = sorted(set(values) - set(ISOTYPES))
+    if unknown:
+        warnings.warn(
+            f"heavy-chain isotype(s) not in {ISOTYPES}: {unknown}. Those rows are "
+            "encoded as all-zero, so the model sees no isotype for them. Isotype "
+            "carries real signal on the thermal assays (see docs/assay_reliability.md), "
+            "so check this rather than ignoring it.",
+            UserWarning, stacklevel=3,
+        )
+    return out
+
+
 def build_global_features(df):
     """
     Block 1: Global sequence features + isotype.
@@ -133,11 +168,7 @@ def build_global_features(df):
     X = np.array(rows)
 
     if "hc_subtype" in df.columns:
-        iso = pd.get_dummies(
-            df["hc_subtype"].fillna("UNK").astype(str),
-            prefix="isotype",
-        ).values.astype(float)
-        X = np.hstack([X, iso])
+        X = np.hstack([X, _isotype_onehot(df["hc_subtype"])])
 
     return X
 
@@ -179,16 +210,22 @@ def build_esm_features(df, esm_path=None):
     if esm_df is None or "antibody_name" not in df.columns:
         return None
 
-    rows = []
-    matched = 0
-    for name in df["antibody_name"]:
-        if name in esm_df.index:
-            rows.append(esm_df.loc[name].values.astype(float))
-            matched += 1
-        else:
-            rows.append(np.zeros(esm_df.shape[1]))
+    names = list(df["antibody_name"])
+    missing = [n for n in names if n not in esm_df.index]
+    if missing:
+        raise ValueError(
+            f"No ESM-2 embedding for {len(missing)}/{len(names)} antibodies, "
+            f"e.g. {missing[:3]}. This used to be filled with zero vectors and "
+            "reported as a count, which produced predictions that look valid and are "
+            "not: a 1280-dimensional all-zero input is a point the model never saw in "
+            "training (where every component is non-zero, up to |4.98|), and the "
+            "resulting predictions collapse to near-constant. Embeddings for the "
+            "antibodies being predicted have to be generated first - see "
+            "data/README.md."
+        )
 
-    print(f"[ESM] Matched {matched}/{len(df)} antibodies")
+    rows = [esm_df.loc[n].values.astype(float) for n in names]
+    print(f"[ESM] Matched {len(names)}/{len(names)} antibodies")
     return np.array(rows)
 
 
