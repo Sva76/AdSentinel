@@ -228,8 +228,10 @@ Titer −0.028.
 >
 > **A separate defect in the same path has since been measured**, and it is the better
 > explanation of these figures. The private archive of heldout embeddings was generated
-> **without the 15-residue linker** that the training vectors use: 80/80 tensors match
-> `len(VH) + len(VL)` exactly. Training and test features were built two different ways.
+> **without the 15-residue linker** that the training vectors use: 80/80 heldout tensors
+> match `len(VH) + len(VL)` exactly, and the 246 training generation logs record the
+> embedded string as `VH + linker + VL`, character-for-character, 246/246. Both sides are
+> measured. Training and test features were built two different ways.
 > The linker is 6.1% of the pooled residues, so the perturbation is small but systematic
 > — which fits what is seen here better than overfitting does, since it predicts that the
 > strongest target survives and the weak ones do not. See
@@ -407,7 +409,8 @@ What is **not** reproducible, stated plainly:
   [`data/README.md`](data/README.md). The private archive of their per-residue
   representations has now been examined, and it was generated **without the 15-residue
   linker** that the 246 training vectors use — 80/80 tensors match `len(VH) + len(VL)`
-  exactly and all 80 are short by exactly 15 against the documented procedure. The
+  exactly, while the 246 generation logs record the embedded string as
+  `VH + linker + VL` character-for-character, 246/246. The
   submission was therefore made with training and test features built two different ways.
   Regenerating the 80 with the linker is the fix, and it is work outstanding rather than
   information lost. See [`data/README.md`](data/README.md) for the measurement and for

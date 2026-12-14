@@ -134,11 +134,26 @@ holds up, the heldout collapses on the weaker targets, and the strongest target 
 survives — the linker is only 6.1% of the pooled residues, so a small systematic
 perturbation passes a strong signal and destroys weak ones.
 
-**What is measured and what is not.** The 80 were measured here, directly, and the result
-is exact. That the 246 use the linker is what this file records as verified in December
-2026 against their own per-residue archive; that verification was **not** repeated in the
-session that measured the 80, because the 246 per-residue archive was not to hand. If both
-records stand, the two sets are not comparable as they are.
+**Both sides are measured.** The 246 were confirmed from their own generation logs, one
+per antibody, which record the literal string handed to the model. For all 246 that string
+is **character-for-character** `VH + "GGGGSGGGGSGGGGS" + VL`:
+
+| check, over the 246 generation logs | result |
+|---|---|
+| sequence line parsed, antibody matched to GDPa1 | 246 / 246 |
+| embedded string `== VH + linker + VL` | **246 / 246** |
+| embedded string `== VH + VL` (plain) | **0 / 246** |
+| linker substring present | 246 / 246 |
+| model named in the log | `esm2_t33_650M_UR50D`, all 246 |
+| representation layer in the log | 33, all 246 |
+| logged `Sequence length` equals the logged string | 246 / 246 |
+
+This is stronger than inferring the procedure from a tensor's length: it is the input
+itself. Embedded lengths run 235-255 for the 246 and 218-241 for the 80; add the linker to
+the 80 and they would run 233-256, overlapping. The length difference between the two
+archives **is** the linker, not a difference in antibody size.
+
+So the mismatch is established symmetrically, on both sides, by direct measurement.
 
 The systematic offset between the two sets of mean vectors is 8% of the mean vector norm,
 with 258 of 1280 components shifted by more than one within-set standard deviation and a
