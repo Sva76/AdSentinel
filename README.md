@@ -225,6 +225,17 @@ Titer −0.028.
 > predictions against the true GDPa3 values, which has not been done. Until then the
 > heldout figures above are **probably** not an artefact of the zero-fill, and the
 > narrower claim is the certain one: nothing in this repository reproduces them.
+>
+> **A separate defect in the same path has since been measured**, and it is the better
+> explanation of these figures. The private archive of heldout embeddings was generated
+> **without the 15-residue linker** that the training vectors use: 80/80 heldout tensors
+> match `len(VH) + len(VL)` exactly, and the 246 training generation logs record the
+> embedded string as `VH + linker + VL`, character-for-character, 246/246. Both sides are
+> measured. Training and test features were built two different ways.
+> The linker is 6.1% of the pooled residues, so the perturbation is small but systematic
+> — which fits what is seen here better than overfitting does, since it predicts that the
+> strongest target survives and the weak ones do not. See
+> [`data/README.md`](data/README.md).
 > Regenerating heldout embeddings would be required, and is now possible:
 > [`data/README.md`](data/README.md) documents the original generation procedure, which
 > was recovered in December 2026 and verified against the stored per-residue embeddings
@@ -392,13 +403,18 @@ What is **not** reproducible, stated plainly:
 - One of the five figures in the 2.7 results table (Tm2) does not reproduce under any
   seed tried; the other four fall inside the seed-to-seed range. See the reproduction
   note above.
-- The heldout submission is **not reproducible from this repository as it stands**: the
-  embeddings for those 80 antibodies are not versioned here, and are not redistributed
-  for the licence reasons in [`data/README.md`](data/README.md). An archive of the
-  original per-residue representations is held privately; it has not yet been checked
-  against the generation procedure documented in that file, and until it has, neither
-  reproducing the submission nor regenerating the embeddings has been done. Either route
-  is open — this is work outstanding, not information lost.
+- The heldout submission is **not reproducible from this repository as it stands**, and
+  **should not be reproduced as it was**. The embeddings for those 80 antibodies are not
+  versioned here and are not redistributed, for the licence reasons in
+  [`data/README.md`](data/README.md). The private archive of their per-residue
+  representations has now been examined, and it was generated **without the 15-residue
+  linker** that the 246 training vectors use — 80/80 tensors match `len(VH) + len(VL)`
+  exactly, while the 246 generation logs record the embedded string as
+  `VH + linker + VL` character-for-character, 246/246. The
+  submission was therefore made with training and test features built two different ways.
+  Regenerating the 80 with the linker is the fix, and it is work outstanding rather than
+  information lost. See [`data/README.md`](data/README.md) for the measurement and for
+  what it does and does not establish.
 - The section 1 reliability analysis and the 3D results **do** reproduce bit-identically
   from the scripts and notebooks here, given the official dataset.
 
