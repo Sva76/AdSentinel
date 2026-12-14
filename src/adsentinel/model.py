@@ -29,8 +29,16 @@ CLICK_CONFIGS = {
 }
 
 
-def assemble_features(X_global, X_zoom, X_esm, config_name):
-    """Build feature matrix for a given Click configuration."""
+def assemble_features(X_global, X_zoom, X_esm, config_name, fit_mask=None, pca=None):
+    """Build feature matrix for a given Click configuration.
+
+    Returns (X, pca). The PCA is NEVER fitted on all rows: pass `fit_mask`, the
+    boolean mask of rows it may be fitted on, or a `pca` already fitted
+    elsewhere. Fitting on every row would let the validation set shape the
+    components, which quietly undoes the point of a cluster-aware split; fitting
+    train and heldout separately would put them in two different bases, which is
+    worse, because the model's coefficients would be applied to the wrong axes.
+    """
     cfg = CLICK_CONFIGS[config_name]
     parts = [X_global]
 
@@ -41,11 +49,20 @@ def assemble_features(X_global, X_zoom, X_esm, config_name):
     if pca_n is None:
         parts.append(X_esm)
     elif pca_n > 0:
-        n = min(pca_n, X_esm.shape[1], X_esm.shape[0] - 1)
-        parts.append(PCA(n_components=n, random_state=42).fit_transform(X_esm))
+        if pca is None:
+            if fit_mask is None:
+                raise ValueError(
+                    f"config '{config_name}' uses PCA: pass fit_mask (the rows the PCA may "
+                    "be fitted on) or an already-fitted pca. Fitting on all rows leaks the "
+                    "validation set into the components."
+                )
+            n_fit = int(np.sum(fit_mask))
+            n = min(pca_n, X_esm.shape[1], n_fit - 1)
+            pca = PCA(n_components=n, random_state=42).fit(X_esm[fit_mask])
+        parts.append(pca.transform(X_esm))
     # pca_n == 0: no ESM
 
-    return np.hstack(parts)
+    return np.hstack(parts), pca
 
 
 # --- Base regressor (unchanged OOF stacking) ---
@@ -114,17 +131,19 @@ class ClickSelector:
 
             scores = {}
             for config_name in CLICK_CONFIGS:
-                try:
-                    X_cfg = assemble_features(X_global, X_zoom, X_esm, config_name)
-                except Exception:
-                    continue
-
                 rhos = []
                 for inner_fold in inner_folds:
                     itr = outer_train & (folds != inner_fold) & ~np.isnan(y)
                     iva = outer_train & (folds == inner_fold) & ~np.isnan(y)
 
                     if itr.sum() < 10 or iva.sum() < 3:
+                        continue
+
+                    try:
+                        X_cfg, _ = assemble_features(
+                            X_global, X_zoom, X_esm, config_name, fit_mask=itr
+                        )
+                    except Exception:
                         continue
 
                     r = Ridge(alpha=1.0)
@@ -166,16 +185,17 @@ class ClickSelector:
             # --- Inner: select best config ---
             scores = {}
             for config_name in CLICK_CONFIGS:
-                try:
-                    X_cfg = assemble_features(X_global, X_zoom, X_esm, config_name)
-                except Exception:
-                    continue
-
                 rhos = []
                 for inner_fold in inner_folds:
                     itr = outer_train & (folds != inner_fold) & ~np.isnan(y)
                     iva = outer_train & (folds == inner_fold) & ~np.isnan(y)
                     if itr.sum() < 10 or iva.sum() < 3:
+                        continue
+                    try:
+                        X_cfg, _ = assemble_features(
+                            X_global, X_zoom, X_esm, config_name, fit_mask=itr
+                        )
+                    except Exception:
                         continue
                     r = Ridge(alpha=1.0)
                     r.fit(X_cfg[itr], y[itr])
@@ -189,8 +209,10 @@ class ClickSelector:
             votes[best] = votes.get(best, 0) + 1
 
             # --- Outer: train and predict with best config ---
-            X_cfg = assemble_features(X_global, X_zoom, X_esm, best)
             tr_valid = outer_train & ~np.isnan(y)
+            X_cfg, _ = assemble_features(
+                X_global, X_zoom, X_esm, best, fit_mask=tr_valid
+            )
 
             model = AdSentinelRegressor(seed=self.seed)
             model.fit(X_cfg[tr_valid], y[tr_valid])
