@@ -99,8 +99,15 @@ def run_train_and_predict(
             print(f"  [CLICK] No fold column, using default: {best_config}")
 
         # Assemble features with selected config
-        X_train = assemble_features(X_global_train, X_zoom_train, X_esm_train, best_config)
-        X_held = assemble_features(X_global_held, X_zoom_held, X_esm_held, best_config)
+        # La PCA viene stimata sulle sole righe di training con etichetta e poi
+        # RIUSATA sull'heldout: stimarla due volte separatamente produrrebbe due
+        # basi diverse, e i coefficienti del modello finirebbero su assi sbagliati.
+        X_train, pca = assemble_features(
+            X_global_train, X_zoom_train, X_esm_train, best_config, fit_mask=valid_mask
+        )
+        X_held, _ = assemble_features(
+            X_global_held, X_zoom_held, X_esm_held, best_config, pca=pca
+        )
 
         print(f"  Config '{best_config}' -> {X_train.shape[1]} features")
 
