@@ -26,42 +26,67 @@ GDPa1 ships replicate measurements, so this can be measured instead of assumed.
 behind each published value; `ceiling` is √reliability, the highest correlation any
 predictor can reach against a target that noisy; `split-half` is an independent
 rank-based estimate of the same thing, and is the one to trust for a Spearman metric.
-`best ρ here` is the best out-of-fold Spearman reached by **any** model variant in this
-repository — sequence, CDR descriptors, ESM-2, 3D geometry, and combinations — on the
-official cluster-aware folds.
+`best ρ here` is the best out-of-fold Spearman over the **thirteen-assay model sweep** in
+[`notebooks/AdSentinel_3D_02_Predictive_Validation.ipynb`](notebooks/AdSentinel_3D_02_Predictive_Validation.ipynb)
+— sequence lengths, ESM-2, 3D geometry and their combinations, ridge, on the official
+cluster-aware folds. That sweep is the only set of models run across **all thirteen**
+assays, which is why the ceiling is compared against it. It is **not** AdSentinel 2.7:
+2.7 is a different pipeline (Click + XGBoost stacking) trained on five assays only, and
+on Tm2 it and the sequence+isotype baseline both score higher than this column — see
+[below](#results) and the note under that table.
 
-| Assay | reliability | ceiling | split-half | best ρ here | gap |
-|---|---|---|---|---|---|
-| Titer | not estimable | — | — | 0.293 | — |
-| Purity | 0.089 | 0.299 | **0.000** | −0.006 | 0.31 |
-| SEC %Monomer | 0.921 | 0.960 | 0.944 | −0.018 | **0.98** |
-| SMAC | 0.9996 | 0.9998 | 0.931 | 0.483 | 0.52 |
-| HIC | 0.998 | 0.999 | 0.997 | 0.595 | 0.40 |
-| HAC | 0.976 | 0.988 | 0.996 | 0.742 | 0.25 |
-| PR_CHO | 0.989 | 0.995 | 0.990 | 0.551 | 0.44 |
-| PR_Ova | 0.981 | 0.990 | 0.981 | 0.510 | 0.48 |
-| AC-SINS pH 6.0 | 0.959 | 0.979 | 0.812 | 0.157 | 0.82 |
-| AC-SINS pH 7.4 | 0.975 | 0.988 | 0.957 | 0.447 | 0.54 |
-| Tonset | 0.986 | 0.993 | 0.951 | −0.043 | **1.04** |
-| Tm1 | 0.970 | 0.985 | 0.906 | 0.075 | **0.91** |
-| Tm2 | 0.993 | 0.996 | 0.985 | 0.046 | **0.95** |
+| Assay | split-half reliability | 95% CI | ceiling | 95% CI | best ρ here | gap |
+|---|---|---|---|---|---|---|
+| Titer | not estimable | — | — | — | 0.293 | — |
+| Purity | **−0.062** | **[−0.396, +0.185]** | 0.299 | **[0.000, 0.570]** | −0.006 | — |
+| SEC %Monomer | 0.944 | [0.917, 0.963] | 0.960 | [0.902, 0.986] | −0.018 | **0.98** |
+| SMAC | 0.931 | [0.900, 0.952] | 1.000 | [0.999, 1.000] | 0.483 | 0.52 |
+| HIC | 0.997 | [0.996, 0.998] | 0.999 | [0.998, 0.999] | 0.595 | 0.40 |
+| HAC | 0.996 | [0.988, 0.998] | 0.988 | [0.962, 1.000] | 0.742 | 0.25 |
+| PR_CHO | 0.990 | [0.981, 0.994] | 0.995 | [0.992, 0.997] | 0.551 | 0.44 |
+| PR_Ova | 0.982 | [0.972, 0.989] | 0.990 | [0.984, 0.994] | 0.510 | 0.48 |
+| AC-SINS pH 6.0 | 0.814 | [0.739, 0.866] | 0.979 | [0.953, 0.991] | 0.157 | 0.82 |
+| AC-SINS pH 7.4 | 0.956 | [0.934, 0.972] | 0.988 | [0.980, 0.993] | 0.447 | 0.54 |
+| Tonset | 0.951 | [0.923, 0.968] | 0.993 | [0.990, 0.995] | −0.043 | **1.04** |
+| Tm1 | 0.907 | [0.849, 0.946] | 0.985 | [0.975, 0.991] | 0.075 | **0.91** |
+| Tm2 | 0.984 | [0.968, 0.992] | 0.996 | [0.995, 0.998] | 0.046 | **0.95** |
 
-**Purity carries no reproducible ranking.** Split-half 0.000; the reliability of a
-single replicate is 0.047, so even the nominal ceiling of 0.30 rests on an ICC
-indistinguishable from zero. Every model variant tried here lands between −0.12 and
-−0.01. That is not model failure — there is no ranking in that column to recover, and a
-correlation reported against it, in either direction, is a report about noise.
+Intervals are 95% percentile intervals from a **cluster bootstrap**: 10,000 resamples of
+antibodies with replacement, each antibody's replicates travelling with it, seed 20261214.
+Split-half point estimates are given **untruncated**, not clipped at zero — which is why
+Purity now reads −0.062 rather than the 0.000 reported before the bootstrap.
+
+![Reliability of the thirteen GDPa1 assay columns, with bootstrap intervals](docs/figures/reliability_gdpa1.png)
+
+**The published Purity column does not reproduce its own ranking — and the uncertainty
+is very wide.** Split-half −0.062, 95% CI [−0.396, +0.185], with **68.8% of resamples at
+or below zero**. The ICC-based ceiling of 0.299 carries an interval of [0.000, 0.570].
+Every model in the sweep lands between −0.12 and −0.01.
+
+Stated precisely, because the stronger version is not what was measured: the data are
+consistent with this column carrying **no** reproducible rank information, and that is
+where most of the resamples sit — but they are **not** consistent with a confident claim
+that the ceiling is zero, since the interval reaches 0.57. Nor does any of this establish
+that the underlying property is unpredictable; a better assay, or replicates spanning
+batches, could show otherwise. What does follow, and is enough for a leaderboard: a
+correlation reported against this column, in either direction, cannot be distinguished
+from noise.
 
 **SEC %Monomer and the three thermal assays are reliable and unpredicted.** Their
 split-halves are 0.944, 0.951, 0.906 and 0.985: the rankings are real. Yet every model
 here sits between −0.04 and +0.08, a gap of roughly 0.9 to 1.0 — by a wide margin the
 largest in the table, and not attributable to assay noise. For the thermal assays there
-is a concrete candidate explanation: every sequence representation here is computed on
-the **Fv** (≈ 228 of ≈ 465 residues), while heavy-chain isotype alone — one
-three-level categorical variable — reaches **+0.389 on Tonset, +0.259 on Tm1 and +0.180
-on Tm2**, beating every sequence and structure model in this repository on all three.
-The thermal signal is substantially in the constant domains, which are outside the
-window these models look through.
+is a concrete candidate explanation. Every representation in that sweep is computed on
+the **Fv** (≈ 228 of ≈ 465 residues) and none of them encodes isotype. Heavy-chain
+isotype alone — one three-level categorical variable, ridge, out-of-fold on the same
+official folds — reaches **+0.389 on Tonset, +0.259 on Tm1 and +0.180 on Tm2**.
+
+The one model in this repository that does encode isotype behaves accordingly: the
+sequence + isotype baseline scores **0.251 on Tm2**, above both the sweep (0.046) and
+isotype alone (0.180). That figure is from the original results table and has never been
+re-run, so treat it as unverified — but its direction is the point. On the thermal
+assays, what moves the needle here is isotype, not the Fv representation, and the
+constant domains are outside the window these models look through.
 
 **HIC, HAC, PR_CHO and PR_Ova are where modelling has room and partly works.** Gaps of
 0.25 to 0.48 against reliable targets — the assays where an improvement is both possible
@@ -72,7 +97,9 @@ within production batch 1: they measure repeatability on the same material, not
 batch-to-batch variability. Every reliability figure is therefore an **upper bound** and
 every ceiling is **optimistic**; a cross-batch ceiling would be lower and the gaps
 smaller. The near-perfect ICCs for HIC and SMAC should be read as a symptom of exactly
-that. √reliability is exact for Pearson and only approximate for Spearman. Titer has no
+that. √reliability is exact for Pearson and only approximate for Spearman, and
+Spearman-Brown applied to medians of 1 to 3 replicates is a further approximation, not an
+identity. The intervals are percentile intervals, with no bias correction. Titer has no
 replicated measurements and is not estimable. Full method, per-assay detail and the
 remaining caveats are in [`docs/assay_reliability.md`](docs/assay_reliability.md);
 reproduce the table with:
@@ -80,7 +107,8 @@ reproduce the table with:
 ```bash
 python scripts/assay_reliability.py \
   --xlsx data/GDPa1_v1.2_20250814_full.xlsx \
-  --csv  data/GDPa1_v1.2_20250814.csv
+  --csv  data/GDPa1_v1.2_20250814.csv \
+  --out  outputs/assay_reliability_bootstrap.csv
 ```
 
 This analysis is **exploratory and was not pre-registered**. It is a measurement about
@@ -184,13 +212,17 @@ Titer −0.028.
 >    set of IgG1 and IgG4 would instead have matched at 8 columns on both sides and fed
 >    IgG4's indicator into the column learned as IgG2 — no error, wrong answer.
 >
-> HIC = 0.495 is not compatible with a zero-filled ESM block, so the submitted
-> predictions were evidently generated elsewhere (a notebook) with real embeddings for
-> the 80, and the heldout figures above are **not** an artefact of the zero-fill. What
-> follows is narrower and still true: nothing in this repository reproduces them.
-> Regenerating heldout embeddings would be required, and
-> [`data/README.md`](data/README.md) records that the original generation procedure is
-> not preserved here.
+> HIC = 0.495 **strongly suggests** the submitted predictions were generated elsewhere
+> (a notebook) with real embeddings for the 80, since zero-filling collapses prediction
+> spread by 6–14×. That is an inference, not a demonstration: Spearman is invariant to
+> scale, so a collapsed spread can still rank. Settling it requires scoring zero-filled
+> predictions against the true GDPa3 values, which has not been done. Until then the
+> heldout figures above are **probably** not an artefact of the zero-fill, and the
+> narrower claim is the certain one: nothing in this repository reproduces them.
+> Regenerating heldout embeddings would be required, and is now possible:
+> [`data/README.md`](data/README.md) documents the original generation procedure, which
+> was recovered in December 2026 and verified against the stored per-residue embeddings
+> (246/246 identical).
 >
 > The collapse from CV to heldout on PR_CHO, AC-SINS and Titer is consistent with the
 > competition's own published finding, that cross-validation scores on the public
@@ -299,7 +331,7 @@ AdSentinel/
 │   └── esm_utils.py
 │
 ├── scripts/
-│   └── assay_reliability.py    # reproduces the section 1 table
+│   └── assay_reliability.py    # reproduces the section 1 table and its intervals
 │
 ├── tests/
 │   └── test_features.py
@@ -311,6 +343,8 @@ AdSentinel/
 │
 ├── docs/
 │   ├── assay_reliability.md    # how much of each GDPa1 column is predictable
+│   ├── assay_reliability_bootstrap.csv   # full bootstrap output
+│   ├── figures/                # figures for the docs
 │   ├── 3D_results.md           # December 2026 addendum: what was measured
 │   ├── 3D_verification_and_theory.md
 │   └── expected_outputs/       # aggregate result tables for comparison
@@ -342,14 +376,16 @@ What is **not** reproducible, stated plainly:
 
 - The official GDPa1 CSV and the pre-computed ESM-2 embeddings are not versioned here;
   [`data/README.md`](data/README.md) explains why and how to obtain them, and records
-  one real gap — the exact generation procedure for the original embeddings is not
-  preserved in this repository.
+  the original generation procedure, recovered and verified in December 2026 (VH +
+  a 15-residue `GGGGSGGGGSGGGGS` linker + VL, layer 33, mean-pooled with the linker
+  included), so they can be regenerated.
 - One of the five figures in the 2.7 results table (Tm2) does not reproduce under any
   seed tried; the other four fall inside the seed-to-seed range. See the reproduction
   note above.
-- The heldout submission is **not reproducible from this repository at all**, for the
-  reasons given under the heldout figures: there are no embeddings for those 80
-  antibodies here, and the procedure that generated the original ones is not preserved.
+- The heldout submission is **not reproducible from this repository as it stands**:
+  there are no embeddings for those 80 antibodies here. The procedure to generate them is
+  documented in [`data/README.md`](data/README.md), so this is work not yet done rather
+  than information that was lost.
 - The section 1 reliability analysis and the 3D results **do** reproduce bit-identically
   from the scripts and notebooks here, given the official dataset.
 
