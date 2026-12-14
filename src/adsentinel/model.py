@@ -1,4 +1,4 @@
-AdSentinel 2.7 – Click-adaptive stacked regressor.
+"""AdSentinel 2.7 – Click-adaptive stacked regressor.
 
 Two modes:
   1. Standard: Ridge → XGBoost with OOF stacking (backward compatible)

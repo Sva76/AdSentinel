@@ -1,4 +1,4 @@
-AdSentinel 2.7 – Train on full dataset and predict heldout.
+"""AdSentinel 2.7 – Train on full dataset and predict heldout.
 
 Uses the Click mechanism to select the best feature configuration
 per target property before training the final model.
