@@ -4,6 +4,12 @@
 Pre-registration: [`mismatch_experiment_preregistration.txt`](mismatch_experiment_preregistration.txt),
 SHA-256 `122b53ee93fea44c99380ed900c3b971988fa8aa2af011688e512c1f4239ca88`.
 
+The hash on its own proves only that the text was not altered between being written and
+being shipped with the result; it does not prove the text came first. What establishes
+that here is separate: the notebook containing this text was delivered, complete, before
+the experiment was run, and the text inside that delivered notebook hashes to the value
+above. Anyone reconstructing this should check the delivery record, not the hash alone.
+
 **Headline: the primary endpoint is null. The mismatch is real, its cost is small, and it
 does not explain the heldout collapse.**
 
@@ -73,6 +79,11 @@ Three assays show a consistent cost; Tm2 consistently goes the other way, i.e. t
 mismatch slightly *helps* it. The pre-registration says the secondary cannot overturn a
 null primary, and it does not.
 
+Sign consistency across seeds says the pipeline's own randomness does not produce the
+effect. It says nothing about sampling: **ten seeds on the same 246 antibodies are not ten
+independent validations**, and the interval that would speak to sampling is the primary's,
+which crosses zero.
+
 That the effect appears on the stack and not on ridge is mechanically unsurprising:
 gradient-boosted trees split on absolute feature values and are far more exposed to a
 systematic covariate shift than a linear model, which can absorb part of it. **Ridge was
@@ -95,21 +106,48 @@ Taking the secondary at face value — the most favourable reading available:
 | Tm2 | 0.182 | 0.203 | — | −0.034 | did not collapse |
 
 HIC and Tm2 scored **higher** on the heldout than in cross-validation, so for those there
-is no collapse to explain. Where there was a collapse, the mismatch accounts for between
-6% and 26% of it, and that is an upper bound: this experiment holds the antibody
-population constant, while the real heldout also changed population (GDPa3 is 100% IgG1,
-enriched for long CDR-H3).
+is no collapse to explain. Where there was a collapse, the effect measured here is between
+6% and 26% of it.
+
+**Those shares are not an upper bound**, and an earlier draft of this file wrongly called
+them one. The experiment measures the mismatch on GDPa1, with the antibody population held
+constant. The real heldout is a different population (GDPa3: 100% IgG1, enriched for long
+CDR-H3), and a covariate shift can be *amplified* on a population already far from the
+training distribution rather than damped. Which way the interaction goes is not measured
+here and is not known. All that follows is: on a matched population the effect is this
+size.
 
 **So the mismatch should be fixed, and fixing it will not recover the submission.** The
 larger part of the collapse remains unexplained by anything measured here, and the
 competition's own finding — that cross-validation scores systematically exceeded held-out
 performance across submissions — remains the better account of it.
 
-## Also pre-specified
+## Also pre-specified: is the plain procedure better outright?
 
-Is the plain procedure better than the linker one outright? `Δ(C−A)` favours plain on 6 of
-13 assays and the linker on 7, with no assay beyond ±0.04. **No evidence either way.** The
-hypothesis that the linker was a mistake from the start is not supported.
+`Δ(C−A)` compares the two *matched* procedures — both arms trained and validated on the
+same representation. On ridge it favours plain on 6 of 13 assays and the linker on 7, no
+assay beyond ±0.04: no signal.
+
+On the stack, over ten seeds, the picture is not uniform and the averages alone mislead:
+
+| Assay | with linker | plain | mean Δ(C−A) | seeds favouring plain |
+|---|---|---|---|---|
+| Tm2 | 0.128 | 0.173 | **+0.045** | 9/10 |
+| PR_CHO | 0.448 | 0.490 | **+0.042** | 10/10 |
+| Titer | 0.281 | 0.289 | +0.008 | 6/10 |
+| HIC | 0.430 | 0.436 | +0.006 | 5/10 |
+| AC-SINS pH 7.4 | 0.435 | 0.425 | −0.010 | 4/10 |
+
+Plain wins on average on four of five, but two of those four win by under 0.01 with signs
+at 5/10 and 6/10 — that is a coin flip inside a seed-to-seed spread measured at 0.023 for
+this pipeline. **The consistent part is two assays, not four**: PR_CHO and Tm2.
+
+So the hypothesis that the linker was a mistake from the start is **not supported in
+general**, but there is a real lead on those two. It is a lead and not a result: it was
+pre-specified as reported-not-primary, it carries no decision rule, and no interval was
+computed for it. Testing it properly needs its own pre-registration, with
+Δ(C−A) as the primary endpoint and the stack — not ridge — as the model, for the reason
+the primary here failed.
 
 ## Files
 

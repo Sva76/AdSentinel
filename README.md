@@ -238,8 +238,9 @@ Titer −0.028.
 > tested that claim and it does not hold — see
 > [`docs/mismatch_experiment.md`](docs/mismatch_experiment.md). On the primary endpoint no
 > assay met the decision rule; on the secondary the cost is real but small, +0.04 to
-> +0.08, against observed drops of 0.31 to 0.38. At the most favourable reading the
-> mismatch accounts for roughly 6% to 26% of the collapse. The rest is something else.
+> +0.08, against observed drops of 0.31 to 0.38. On a matched population the mismatch
+> accounts for roughly 6% to 26% of the collapse — not an upper bound, since the effect
+> could be larger on a population further from the training set. The rest is unexplained.
 > Regenerating heldout embeddings would be required, and is now possible:
 > [`data/README.md`](data/README.md) documents the original generation procedure, which
 > was recovered in December 2026 and verified against the stored per-residue embeddings
