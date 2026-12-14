@@ -1,4 +1,4 @@
-AdSentinel 2.7 – Feature pipeline with Click support.
+"""AdSentinel 2.7 – Feature pipeline with Click support.
 
 Three feature blocks built separately for the Click mechanism:
   Block 1 (Global):  sequence physicochemical + isotype

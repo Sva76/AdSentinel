@@ -1,4 +1,4 @@
-AdSentinel 2.7 – Adaptive antibody developability prediction with Click mechanism.
+"""AdSentinel 2.7 – Adaptive antibody developability prediction with Click mechanism.
 
 This package provides:
 - Three-block feature extraction (global, CDR zoom, ESM embeddings)

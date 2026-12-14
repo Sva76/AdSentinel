@@ -1,4 +1,4 @@
-AdSentinel – ESM-2 embedding wrapper.
+"""AdSentinel – ESM-2 embedding wrapper.
 
 NOTE: This module is NOT used in the current pipeline.
 ESM embeddings are loaded from pre-computed CSV files (AbSentinel_vectors_1280.csv)
@@ -34,4 +34,3 @@ Usage:
 #
 #         emb = out["representations"][33][0, 1:-1].mean(0).cpu().numpy()
 #         return emb
-```

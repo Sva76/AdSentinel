@@ -1,4 +1,4 @@
-AdSentinel 2.7 – Cluster-aware cross-validation with Click mechanism.
+"""AdSentinel 2.7 – Cluster-aware cross-validation with Click mechanism.
 
 The Click mechanism automatically selects the best feature configuration
 per target property using nested cross-validation:
