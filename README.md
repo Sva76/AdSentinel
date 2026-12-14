@@ -163,13 +163,33 @@ PR_CHO 0.177, Titer 0.091 (n.s.).
 Heldout set (competition submission): HIC 0.495, Tm2 0.203, PR_CHO 0.054, AC-SINS 0.038,
 Titer −0.028.
 
-> **Reproduction note, December 2026.** Re-running `train_cv` from this repository
-> reproduces HIC (0.428 → 0.427), AC-SINS pH 7.4 (0.370 → 0.371) and Titer
-> (0.286 → 0.295) with identical Click configurations and vote counts. **PR_CHO
-> (0.429 → 0.462) and Tm2 (0.182 → 0.140) do not reproduce**, and the reason has not
-> been established — most likely a difference in the ESM embedding file or the
-> environment at the time the table was produced. The table above is left as
-> originally reported rather than quietly updated. Read those two rows as unverified.
+> **Reproduction note, December 2026.** Two figures in this table did not reproduce on
+> a first re-run. The cause has since been established, and it is not the embedding
+> file: re-running with the recovered original ESM-2 vectors — verified identical
+> component by component to the ones behind the published table — changes nothing.
+>
+> **This pipeline is seed-sensitive, and the table reports single-run point estimates.**
+> Click selects a configuration per fold through an inner split, and XGBoost is fitted
+> on top of ridge; both move with the seed. Across four seeds on the official folds:
+>
+> | Property | published | seed 42 | seed 1 | seed 7 | seed 123 | range |
+> |---|---|---|---|---|---|---|
+> | HIC | 0.428 | 0.427 | 0.437 | 0.408 | 0.441 | 0.408–0.441 |
+> | AC-SINS pH 7.4 | 0.370 | 0.367 | 0.347 | 0.410 | 0.404 | 0.347–0.410 |
+> | PR_CHO | 0.429 | 0.462 | 0.443 | 0.444 | 0.423 | 0.423–0.462 |
+> | Tm2 | 0.182 | 0.154 | 0.104 | 0.158 | 0.129 | 0.104–0.158 |
+> | Titer | 0.286 | 0.295 | 0.279 | 0.252 | 0.325 | 0.252–0.325 |
+>
+> Four of the five published figures fall inside the seed-to-seed range, PR_CHO
+> included — so PR_CHO was never a discrepancy, only run-to-run variation. **Tm2 does
+> not**: 0.182 lies above all four runs, whose maximum is 0.158. Its p-value also moves
+> from 0.028 to 0.151 across these seeds, so Tm2's significance does not survive a
+> change of seed.
+>
+> Read the whole table as point estimates carrying a run-to-run spread of roughly ±0.03
+> — not as stable figures to three decimals — and read Tm2 as unverified. The table is
+> left as originally reported rather than quietly updated. Reproduce any row with
+> `--seed`.
 
 Read all of these against section 1: HIC and PR_CHO are measured against reliable
 targets with real room left; Tm2 is measured against a reliable target that no model
@@ -276,8 +296,11 @@ The model uses:
 - Nested CV for Click configuration selection, with the PCA fitted inside the training
   fold only
 - Spearman correlation as primary metric
-- Deterministic random seeds
 - Out-of-fold stacking to prevent leakage between ridge and XGBoost
+- Deterministic given a seed — but **not stable across seeds**: the reported
+  correlations carry a run-to-run spread of roughly ±0.03, measured in the
+  reproduction note above. A single-seed point estimate from this pipeline should not
+  be compared against another model's to three decimals.
 
 What is **not** reproducible, stated plainly:
 
@@ -285,8 +308,9 @@ What is **not** reproducible, stated plainly:
   [`data/README.md`](data/README.md) explains why and how to obtain them, and records
   one real gap — the exact generation procedure for the original embeddings is not
   preserved in this repository.
-- Two of the five figures in the 2.7 results table do not currently reproduce; see the
-  reproduction note above.
+- One of the five figures in the 2.7 results table (Tm2) does not reproduce under any
+  seed tried; the other four fall inside the seed-to-seed range. See the reproduction
+  note above.
 - The section 1 reliability analysis and the 3D results **do** reproduce bit-identically
   from the scripts and notebooks here, given the official dataset.
 
