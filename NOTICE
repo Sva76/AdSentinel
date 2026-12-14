@@ -1,0 +1,12 @@
+AdSentinel
+Copyright 2025-2026 Simona Vargiu
+
+This product includes software developed by Simona Vargiu.
+
+Licensed under the Apache License, Version 2.0. This licence applies to the
+original AdSentinel code and documentation only. Third-party components, model
+weights and datasets carry their own licences: see THIRD_PARTY_NOTICES.md.
+
+Built on the GDPa1 dataset, (c) Ginkgo Datapoints, licensed CC BY 4.0 with the
+carve-out stated in that dataset's LICENSE.md. No GDPa1 data, and no file
+derived from it, is redistributed with this product.

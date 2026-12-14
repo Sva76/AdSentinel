@@ -6,6 +6,8 @@ Three feature blocks built separately for the Click mechanism:
   Block 3 (ESM):     ESM-2 mean-pooled embeddings (1280-dim)
 """
 
+import warnings
+
 import numpy as np
 import pandas as pd
 from pathlib import Path
@@ -90,9 +92,21 @@ def sliding_window_max_hydro(seq, window=5):
 
 
 def load_esm_vectors(path=None):
-    """Load pre-computed ESM-2 mean-pooled embeddings."""
+    """Load pre-computed ESM-2 mean-pooled embeddings.
+
+    Returns None if the file is absent, which makes Click fall back to
+    `pinze_only`. That fallback is intentional and documented, but it silently
+    produces different — and weaker — numbers than the ones reported in the
+    README, so it is announced loudly rather than passed over.
+    """
     p = Path(path) if path else ESM_VECTORS_PATH
     if not p.exists():
+        warnings.warn(
+            f"ESM-2 vectors not found at {p}. Running WITHOUT ESM features: Click will fall back "
+            "to 'pinze_only' and the results will NOT match those reported in the README, which "
+            "were obtained with the embeddings. See data/README.md on how to regenerate them.",
+            UserWarning, stacklevel=2,
+        )
         return None
     df = pd.read_csv(p)
     df = df.set_index("label")

@@ -81,3 +81,11 @@ Thumbs.db
 *.checkpoint
 *.ipynb_checkpoints/
 *.out
+
+# -----------------------------
+# ECCEZIONI (dicembre 2026)
+# File derivati, piccoli e necessari per riprodurre i notebook 3D.
+# Le regole data/ e *.csv sopra li escluderebbero.
+# -----------------------------
+!data/README.md
+!docs/expected_outputs/*.csv
