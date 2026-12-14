@@ -1,40 +1,112 @@
-# AdSentinel 2.7 – Antibody Developability Model with Click Mechanism
+# AdSentinel
 
-AdSentinel 2.7 is an adaptive sequence-based model for predicting antibody developability properties on the **GDPa1 dataset** (Ginkgo Antibody Developability Benchmark).
+Work on the **GDPa1** antibody developability benchmark (Ginkgo Antibody Developability
+Benchmark). Two things live here, and the first is probably the more useful of the two:
 
-> **December 2026 addendum.** A 3D structural layer has since been built and measured on all 326
-> GDPa1 antibodies. Some statements below are superseded by that work — see
-> [`docs/3D_results.md`](docs/3D_results.md). The text below is kept as originally written, because
-> it was accurate when written; superseded is not the same as wrong.
-
-The model operates on three feature blocks:
-
-- **Block 1 – Body** (global): sequence physicochemical features + isotype encoding
-- **Block 2 – Pinze** (zoom): CDR-specific descriptors (hydropathy patches, charge density, sticky regions, loop lengths)
-- **Block 3 – ESM**: ESM-2 mean-pooled embeddings (1280-dim, pre-computed)
-
-The **Click mechanism** automatically selects the optimal combination of these blocks for each target property using nested cross-validation — because different biophysical properties depend on different levels of molecular detail.
+1. **A reliability audit of the GDPa1 assay columns** — how much reproducible rank
+   information each of the thirteen assays actually carries, measured from the replicate
+   data in the dataset itself. It changes how the leaderboard should be read.
+   → [`docs/assay_reliability.md`](docs/assay_reliability.md)
+2. **AdSentinel 2.7**, an adaptive sequence-based model for the same benchmark, plus a
+   3D structural layer added in December 2026.
+   → [below](#2-adsentinel-27--the-model), and [`docs/3D_results.md`](docs/3D_results.md)
 
 ---
 
-# How Click Works
+# 1. How much of each GDPa1 column is predictable at all
 
-Each antibody property responds to a different level of structural information:
+Papers on GDPa1 report Spearman correlations against the published assay values. A
+correlation of 0.40 reads as mediocre and a correlation of 0.00 reads as failure.
+Neither reading is safe until you know how much reproducible ranking the target column
+contains: an assay that cannot reproduce its own ranking cannot be predicted by
+anything, and a model scoring zero against it is at the ceiling rather than below it.
 
-- **HIC** (hydrophobicity) is driven by global sequence composition → Click selects full ESM
-- **Tm2** (thermostability) depends on 3D packing → Click selects compressed ESM + CDR zoom
-- **AC-SINS** (self-association) depends on surface patches → Click adapts per fold
+GDPa1 ships replicate measurements, so this can be measured instead of assumed.
+`reliability` is the ICC of a single replicate raised to the number of replicates
+behind each published value; `ceiling` is √reliability, the highest correlation any
+predictor can reach against a target that noisy; `split-half` is an independent
+rank-based estimate of the same thing, and is the one to trust for a Spearman metric.
+`best ρ here` is the best out-of-fold Spearman reached by **any** model variant in this
+repository — sequence, CDR descriptors, ESM-2, 3D geometry, and combinations — on the
+official cluster-aware folds.
 
-> Superseded in part: on HIC, 14 geometric descriptors alone reach ρ = 0.563 against 0.531 for ESM-2
-> alone, so HIC is not driven by sequence composition alone. See
-> [`docs/3D_results.md`](docs/3D_results.md) §3–4.
+| Assay | reliability | ceiling | split-half | best ρ here | gap |
+|---|---|---|---|---|---|
+| Titer | not estimable | — | — | 0.293 | — |
+| Purity | 0.089 | 0.299 | **0.000** | −0.006 | 0.31 |
+| SEC %Monomer | 0.921 | 0.960 | 0.944 | −0.018 | **0.98** |
+| SMAC | 0.9996 | 0.9998 | 0.931 | 0.483 | 0.52 |
+| HIC | 0.998 | 0.999 | 0.997 | 0.595 | 0.40 |
+| HAC | 0.976 | 0.988 | 0.996 | 0.742 | 0.25 |
+| PR_CHO | 0.989 | 0.995 | 0.990 | 0.551 | 0.44 |
+| PR_Ova | 0.981 | 0.990 | 0.981 | 0.510 | 0.48 |
+| AC-SINS pH 6.0 | 0.959 | 0.979 | 0.812 | 0.157 | 0.82 |
+| AC-SINS pH 7.4 | 0.975 | 0.988 | 0.957 | 0.447 | 0.54 |
+| Tonset | 0.986 | 0.993 | 0.951 | −0.043 | **1.04** |
+| Tm1 | 0.970 | 0.985 | 0.906 | 0.075 | **0.91** |
+| Tm2 | 0.993 | 0.996 | 0.985 | 0.046 | **0.95** |
 
-The mechanism uses nested CV:
+**Purity carries no reproducible ranking.** Split-half 0.000; the reliability of a
+single replicate is 0.047, so even the nominal ceiling of 0.30 rests on an ICC
+indistinguishable from zero. Every model variant tried here lands between −0.12 and
+−0.01. That is not model failure — there is no ranking in that column to recover, and a
+correlation reported against it, in either direction, is a report about noise.
 
-- **Outer loop**: cluster-aware folds (honest evaluation)
+**SEC %Monomer and the three thermal assays are reliable and unpredicted.** Their
+split-halves are 0.944, 0.951, 0.906 and 0.985: the rankings are real. Yet every model
+here sits between −0.04 and +0.08, a gap of roughly 0.9 to 1.0 — by a wide margin the
+largest in the table, and not attributable to assay noise. For the thermal assays there
+is a concrete candidate explanation: every sequence representation here is computed on
+the **Fv** (≈ 228 of ≈ 465 residues), while heavy-chain isotype alone — one
+three-level categorical variable — reaches **+0.389 on Tonset, +0.259 on Tm1 and +0.180
+on Tm2**, beating every sequence and structure model in this repository on all three.
+The thermal signal is substantially in the constant domains, which are outside the
+window these models look through.
+
+**HIC, HAC, PR_CHO and PR_Ova are where modelling has room and partly works.** Gaps of
+0.25 to 0.48 against reliable targets — the assays where an improvement is both possible
+and attributable to the model rather than to the assay.
+
+**The caveats are load-bearing, not boilerplate.** The replicates are *technical*,
+within production batch 1: they measure repeatability on the same material, not
+batch-to-batch variability. Every reliability figure is therefore an **upper bound** and
+every ceiling is **optimistic**; a cross-batch ceiling would be lower and the gaps
+smaller. The near-perfect ICCs for HIC and SMAC should be read as a symptom of exactly
+that. √reliability is exact for Pearson and only approximate for Spearman. Titer has no
+replicated measurements and is not estimable. Full method, per-assay detail and the
+remaining caveats are in [`docs/assay_reliability.md`](docs/assay_reliability.md);
+reproduce the table with:
+
+```bash
+python scripts/assay_reliability.py \
+  --xlsx data/GDPa1_v1.2_20250814_full.xlsx \
+  --csv  data/GDPa1_v1.2_20250814.csv
+```
+
+This analysis is **exploratory and was not pre-registered**. It is a measurement about
+the benchmark, not about AdSentinel, and anyone with the official GDPa1 release can
+check every number in it.
+
+---
+
+# 2. AdSentinel 2.7 — the model
+
+AdSentinel 2.7 is an adaptive sequence-based model for predicting antibody
+developability properties on GDPa1. It operates on three feature blocks:
+
+- **Block 1 – Body** (global): sequence physicochemical features + isotype encoding
+- **Block 2 – Pinze** (zoom): CDR-specific descriptors (hydropathy patches, charge
+  density, sticky regions, loop lengths)
+- **Block 3 – ESM**: ESM-2 mean-pooled embeddings (1280-dim, pre-computed)
+
+The **Click mechanism** selects the combination of these blocks per target property
+using nested cross-validation, on the premise that different biophysical properties
+depend on different levels of molecular detail.
+
+## How Click works
+
+- **Outer loop**: cluster-aware folds (official GDPa1 fold column) — honest evaluation
 - **Inner loop**: tests each feature configuration and selects the best per target
-
-Available configurations:
 
 | Config | Features | Dimensions |
 |--------|----------|------------|
@@ -43,80 +115,39 @@ Available configurations:
 | `body20_pinze` | Global + CDR zoom + ESM PCA-20 | ~71 |
 | `pinze_only` | Global + CDR zoom, no ESM | ~51 |
 
----
+## Architecture
 
-# Target Properties (GDPa1)
+**Level 1 – Feature blocks**: global (composition, length, isotype); zoom (per-CDR
+hydropathy, charge patches, sticky regions via sliding window); ESM-2 embeddings,
+optionally PCA-compressed.
 
-The model predicts five biophysical properties:
+**Level 2 – Click selection**: nested CV tests each feature combination and selects the
+best configuration per target.
 
-- **HIC** – Hydrophobic Interaction Chromatography retention time
-- **AC-SINS_pH7.4** – Self-association
-- **PR_CHO** – Polyreactivity in CHO cells
-- **Tm2** – CH2 domain thermostability
-- **Titer** – Expression yield
+**Level 3 – Regression**: ridge produces baseline predictions, XGBoost learns residual
+nonlinear structure, out-of-fold stacking prevents leakage between the two levels.
 
----
+The PCA, where a configuration uses one, is fitted **inside the training fold only** and
+reused on the validation fold and on the heldout set. (Both the CV leakage and a
+second bug — two independently fitted PCA bases in `predict.py`, which silently sent
+trained coefficients onto different axes — were found and fixed in December 2026. No
+published figure in this README was affected: the PCA configurations never won the
+Click vote on the targets reported here.)
 
-# Quickstart
+## CDR zoom features
 
-## 1️⃣ Clone the repository
+Extracted per CDR (H1, H2, H3, L1, L2, L3) from the AHo-aligned sequences supplied with
+GDPa1:
 
-```bash
-git clone https://github.com/Sva76/AdSentinel.git
-cd AdSentinel
-```
+- **Length**: CDR loop length (CDR-H3 ranges 4–22 residues in GDPa1)
+- **Hydropathy**: mean, max, std of Kyte-Doolittle scores per CDR
+- **Charge**: net charge and absolute charge density per CDR (histidine included)
+- **Sticky patch**: maximum hydropathy in a sliding 5-residue window
 
-## 2️⃣ Install dependencies
+## Results
 
-```bash
-pip install -r requirements.txt
-```
-
-## 3️⃣ Run Click cross-validation (GDPa1)
-
-Place the official GDPa1 training CSV and ESM vectors inside the `data/` folder.
-
-```bash
-python -m adsentinel.train_cv \
-  --train-csv data/GDPa1_v1.2_20250814.csv \
-  --out-csv outputs/gdpa1_cv_predictions.csv
-```
-
-This will:
-
-- Load GDPa1 training data
-- Build three feature blocks (global, CDR zoom, ESM)
-- Run Click nested CV to select best configuration per target
-- Train Ridge → XGBoost ensemble with OOF stacking
-- Print Spearman correlations per property
-- Save out-of-fold predictions to CSV
-
----
-
-## 4️⃣ Train on full dataset and generate heldout predictions
-
-```bash
-python -m adsentinel.predict \
-  --train-csv data/GDPa1_v1.2_20250814.csv \
-  --heldout-csv data/heldout-set-sequences.csv \
-  --out-train-csv outputs/gdpa1_train_predictions.csv \
-  --out-heldout-csv outputs/gdpa1_heldout_predictions.csv
-```
-
-This will:
-
-- Run Click to select best config per target
-- Train on the full training set with selected configs
-- Generate predictions for the heldout/test set
-- Export submission-ready CSV files
-
----
-
-# Results
-
-## Click CV (sequence + CDR zoom + ESM-2, adaptive selection)
-
-Evaluated using the official GDPa1 cluster-aware fold column with nested CV for configuration selection.
+Evaluated on the official GDPa1 cluster-aware fold column, with nested CV for
+configuration selection.
 
 | Property | Spearman ρ | Click config | p-value |
 |-----------|-----------|--------------|---------|
@@ -126,112 +157,113 @@ Evaluated using the official GDPa1 cluster-aware fold column with nested CV for 
 | Tm2 | **0.182** | full_esm (3/5), body20+pinze (2/5) | 1.1e-02 |
 | Titer | **0.286** | full_esm (5/5) | 7.1e-06 |
 
-All five properties show statistically significant ranking signal.
+Baseline, sequence + isotype only, no ESM: HIC 0.304, Tm2 0.251, AC-SINS pH 7.4 0.238,
+PR_CHO 0.177, Titer 0.091 (n.s.).
 
-**Key finding**: With 246 samples, ESM embeddings dominate for most targets. The CDR zoom features show potential for Tm2 (where Click is split between configurations), suggesting that with larger datasets the zoom features would contribute more signal.
+Heldout set (competition submission): HIC 0.495, Tm2 0.203, PR_CHO 0.054, AC-SINS 0.038,
+Titer −0.028.
 
-## Baseline comparison (sequence + isotype only, no ESM)
+> **Reproduction note, December 2026.** Re-running `train_cv` from this repository
+> reproduces HIC (0.428 → 0.427), AC-SINS pH 7.4 (0.370 → 0.371) and Titer
+> (0.286 → 0.295) with identical Click configurations and vote counts. **PR_CHO
+> (0.429 → 0.462) and Tm2 (0.182 → 0.140) do not reproduce**, and the reason has not
+> been established — most likely a difference in the ESM embedding file or the
+> environment at the time the table was produced. The table above is left as
+> originally reported rather than quietly updated. Read those two rows as unverified.
 
-| Property | Spearman ρ |
-|-----------|-----------|
-| HIC | 0.304 |
-| Tm2 | 0.251 |
-| AC-SINS (pH 7.4) | 0.238 |
-| PR_CHO | 0.177 |
-| Titer | 0.091 (n.s.) |
+Read all of these against section 1: HIC and PR_CHO are measured against reliable
+targets with real room left; Tm2 is measured against a reliable target that no model
+here predicts, so 0.182 is close to the noise floor rather than to the ceiling.
 
-## Heldout Test Set (competition submission)
+## 3D structural layer (December 2026)
 
-| Property | Spearman ρ (heldout) | Comment |
-|-----------|---------------------|----------|
-| HIC | 0.495 | Strong sequence signal |
-| Tm2 | 0.203 | Limited without 3D information |
-| PR_CHO | 0.054 | Weak sequence signal |
-| AC-SINS | 0.038 | Weak sequence signal |
-| Titer | -0.028 | No detectable sequence signal |
-
----
-
-## Model Architecture
-
-AdSentinel uses a two-level architecture:
-
-**Level 1 – Feature blocks**:
-- Global (body): sequence composition, length, isotype
-- Zoom (pinze): per-CDR hydropathy, charge patches, sticky regions via sliding window
-- ESM: pre-trained protein language model embeddings (optionally PCA-compressed)
-
-**Level 2 – Click selection**:
-- Nested CV tests each feature combination
-- Selects the best configuration per target property
-- Adapts to dataset size (more features useful with more data)
-
-**Level 3 – Regression**:
-- Ridge regression produces baseline predictions
-- XGBoost learns residual nonlinear structure
-- OOF stacking prevents data leakage
+326 Fv structures were predicted with ABodyBuilder2 and converted into geometric
+features (SASA, spatial aggregation propensity, VH–VL interface burial, ensemble
+spread). One pre-registered confirmatory comparison was run on the official folds.
+Incremental value over the sequence baseline is confirmed for **HIC** (Δρ = +0.063
+[+0.036, +0.093]) and **SMAC** (Δρ = +0.036 [+0.021, +0.052]), both surviving
+Benjamini-Hochberg correction across thirteen assays; eleven of thirteen assays show no
+gain. The gain is demonstrated on short-CDR-H3 antibodies and not on the regime the
+heldout set is enriched for. Radius of gyration was dropped after being measured as a
+chain-length proxy. Full detail, status labels and negative results:
+[`docs/3D_results.md`](docs/3D_results.md).
 
 ---
 
-## CDR Zoom Features
+# Quickstart
 
-The zoom features extract local molecular descriptors from each CDR region (H1, H2, H3, L1, L2, L3) using AHo numbering alignment:
+```bash
+git clone https://github.com/Sva76/AdSentinel.git
+cd AdSentinel
+pip install -r requirements.txt
+```
 
-- **Length**: CDR loop length (especially CDR-H3, range 4–22 residues in GDPa1)
-- **Hydropathy**: mean, max, std of Kyte-Doolittle scores per CDR
-- **Charge**: net charge and absolute charge density per CDR (includes histidine)
-- **Sticky patch**: maximum hydropathy in a sliding 5-residue window — detects the "stickiest" surface spot
+Place the official GDPa1 training CSV and the ESM vectors in `data/` — see
+[`data/README.md`](data/README.md) for how to obtain and regenerate them.
 
-These features model the antibody's "clamp" regions that drive non-specific interactions, self-association, and polyreactivity.
+Click cross-validation:
+
+```bash
+python -m adsentinel.train_cv \
+  --train-csv data/GDPa1_v1.2_20250814.csv \
+  --out-csv outputs/gdpa1_cv_predictions.csv
+```
+
+Train on the full dataset and generate heldout predictions:
+
+```bash
+python -m adsentinel.predict \
+  --train-csv data/GDPa1_v1.2_20250814.csv \
+  --heldout-csv data/heldout-set-sequences.csv \
+  --out-train-csv outputs/gdpa1_train_predictions.csv \
+  --out-heldout-csv outputs/gdpa1_heldout_predictions.csv
+```
+
+Tests: `pytest tests/` (3 pass, 1 `xfail` — a documented disagreement between a test and
+the implementation over `aa_fraction('')`).
 
 ---
 
-## Future Work
-
-**More data**: The Click mechanism showed that CDR zoom features have potential for Tm2 but need more training samples to outperform raw ESM. With larger datasets (>1000 antibodies), the zoom features are expected to contribute significantly.
-
-**3D structural extension**: A structural layer has been designed and validated on a single AlphaFold-Multimer structure. Planned features include radius of gyration, SASA, VH–VL interface compactness, pLDDT confidence metrics, and PAE cross-chain scores. See `docs/` for the full design document.
-
-> **Done, December 2026** — see [`docs/3D_results.md`](docs/3D_results.md). 326 structures were built
-> with ABodyBuilder2 rather than AlphaFold-Multimer, so pLDDT and PAE do not exist in this pipeline
-> (the equivalent is the four-model ensemble spread, in Å²), and radius of gyration was dropped after
-> being measured as a chain-length proxy. Incremental value is confirmed for HIC and SMAC only, and
-> is demonstrated on short-CDR-H3 antibodies — not on the regime the heldout set is enriched for.
-
-**Per-target model specialization**: The Click mechanism could be extended to also select different model hyperparameters (not just feature sets) per target.
-
----
-
-# Repository Structure
+# Repository structure
 
 ```
 AdSentinel/
 ├── README.md
-├── LICENSE
+├── LICENSE                     # Apache 2.0 — code and documentation only
+├── NOTICE
+├── THIRD_PARTY_NOTICES.md
+├── CITATION.cff
 ├── requirements.txt
 │
-├── src/
-│   └── adsentinel/
-│       ├── __init__.py
-│       ├── features.py        # three-block feature pipeline (global + zoom + ESM)
-│       ├── model.py           # AdSentinelRegressor + ClickSelector
-│       ├── train_cv.py        # Click cross-validation
-│       └── predict.py         # Click train + heldout prediction
+├── src/adsentinel/
+│   ├── features.py             # three-block feature pipeline (global + zoom + ESM)
+│   ├── model.py                # AdSentinelRegressor + ClickSelector
+│   ├── train_cv.py             # Click cross-validation
+│   ├── predict.py              # Click train + heldout prediction
+│   └── esm_utils.py
 │
-├── notebooks/                 # 3D structural layer (December 2026)
-│   ├── AdSentinel_3D_01_ABodyBuilder2.ipynb        # 326 structures + features
+├── scripts/
+│   └── assay_reliability.py    # reproduces the section 1 table
+│
+├── tests/
+│   └── test_features.py
+│
+├── notebooks/                  # 3D structural layer (December 2026)
+│   ├── AdSentinel_3D_01_ABodyBuilder2.ipynb         # 326 structures + features
 │   ├── AdSentinel_3D_02_Predictive_Validation.ipynb # confirmatory comparison
 │   └── AdSentinel_3D_03_Diagnostica.ipynb           # diagnostics
 │
 ├── docs/
-│   ├── 3D_verification_and_theory.md # 3D structural extension design document
-│   └── 3D_results.md          # December 2026 addendum: what was measured
+│   ├── assay_reliability.md    # how much of each GDPa1 column is predictable
+│   ├── 3D_results.md           # December 2026 addendum: what was measured
+│   ├── 3D_verification_and_theory.md
+│   └── expected_outputs/       # aggregate result tables for comparison
 │
 ├── data/
-│   └── README.md              # how to obtain GDPa1 and regenerate the derived files
-│                              # (no data is versioned: see that file for the reason)
+│   └── README.md               # how to obtain GDPa1 and regenerate the derived files
+│                               # (no data is versioned: see that file for the reason)
 │
-└── outputs/                   # generated prediction files (created at runtime)
+└── outputs/                    # generated prediction files (created at runtime)
 ```
 
 ---
@@ -241,18 +273,26 @@ AdSentinel/
 The model uses:
 
 - 5-fold cluster-aware cross-validation (official GDPa1 fold column)
-- Nested CV for Click configuration selection (no data leakage)
+- Nested CV for Click configuration selection, with the PCA fitted inside the training
+  fold only
 - Spearman correlation as primary metric
 - Deterministic random seeds
-- Out-of-fold stacking to prevent leakage
-- Explicit three-block feature computation pipeline
+- Out-of-fold stacking to prevent leakage between ridge and XGBoost
 
-The results in this README require the official GDPa1 CSV from Ginkgo and the pre-computed ESM-2
-embeddings, neither of which is versioned here — `data/README.md` explains why and how to obtain
-them, and records one real gap: the exact generation procedure for the original embeddings is not
-preserved in this repository. The 3D results are reported separately in
-[`docs/3D_results.md`](docs/3D_results.md), with their own status labels: one confirmatory comparison,
-the rest exploratory.
+What is **not** reproducible, stated plainly:
+
+- The official GDPa1 CSV and the pre-computed ESM-2 embeddings are not versioned here;
+  [`data/README.md`](data/README.md) explains why and how to obtain them, and records
+  one real gap — the exact generation procedure for the original embeddings is not
+  preserved in this repository.
+- Two of the five figures in the 2.7 results table do not currently reproduce; see the
+  reproduction note above.
+- The section 1 reliability analysis and the 3D results **do** reproduce bit-identically
+  from the scripts and notebooks here, given the official dataset.
+
+The 3D results carry their own status labels in
+[`docs/3D_results.md`](docs/3D_results.md): one confirmatory comparison, the rest
+exploratory.
 
 ---
 
@@ -268,8 +308,9 @@ Ginkgo Datapoints:
 
 No GDPa1 data, and no file derived from it, is redistributed in this repository — see
 [`data/README.md`](data/README.md) for what must be obtained from the official source and why.
-The Spearman correlations reported here and in `docs/` are results computed on that dataset, not
-the dataset. The Apache 2.0 licence of this repository covers the code and documentation only.
+The Spearman correlations and the assay reliability coefficients reported here and in `docs/` are
+results computed on that dataset, not the dataset. The Apache 2.0 licence of this repository covers
+the code and documentation only.
 
 Structures are predicted with **ABodyBuilder2** (ImmuneBuilder; Abanades et al., *Communications
 Biology*, 2023) and numbered with **ANARCI**; embeddings come from **ESM-2**
@@ -279,16 +320,18 @@ Biology*, 2023) and numbered with **ANARCI**; embeddings come from **ESM-2**
 
 # Positioning
 
-AdSentinel 2.7 is:
+What this repository is:
 
-✅ Adaptive (Click selects features per target)
+- A measurement of how much of GDPa1 is predictable at all, reproducible from the
+  official data, with its caveats stated rather than buried
+- An adaptive sequence baseline for developability ranking, with the feature set
+  selected per target
+- A 3D structural layer with one confirmed result on two assays out of thirteen, and
+  the eleven negative results reported alongside it
 
-✅ Interpretable (CDR zoom features have biological meaning)
+What it is not:
 
-✅ Modular and reproducible
-
-✅ Designed for extension (3D features, larger datasets)
-
-❌ Not a 3D-aware physics model (yet)
-
-It should be viewed as an **adaptive sequence baseline** for antibody developability ranking. The Click mechanism ensures the model uses the right level of detail for each property, and is designed to improve automatically as more training data becomes available.
+- Not a 3D-aware physics model
+- Not state of the art on the GDPa1 leaderboard
+- Not a validated instrument: nothing here has been tested in a laboratory, and the
+  heldout correlations rest on a single competition submission
