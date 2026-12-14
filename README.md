@@ -85,8 +85,14 @@ The one model in this repository that does encode isotype behaves accordingly: t
 sequence + isotype baseline scores **0.251 on Tm2**, above both the sweep (0.046) and
 isotype alone (0.180). That figure is from the original results table and has never been
 re-run, so treat it as unverified — but its direction is the point. On the thermal
-assays, what moves the needle here is isotype, not the Fv representation, and the
-constant domains are outside the window these models look through.
+assays, what moves the needle here is isotype and not the Fv representation.
+
+That is an association, not a demonstration. The reading it suggests — that the thermal
+signal sits largely in the constant domains, which no model here looks at — is
+consistent with what the assay measures (the CH2 transition is the first to unfold in an
+IgG), but isotype co-varies with germline usage, format and development era, so a
+confound is not excluded. Treat it as the hypothesis the data point to, and one that a
+model with the full heavy chain would test directly.
 
 **HIC, HAC, PR_CHO and PR_Ova are where modelling has room and partly works.** Gaps of
 0.25 to 0.48 against reliable targets — the assays where an improvement is both possible
@@ -257,8 +263,12 @@ Titer −0.028.
 > `--seed`.
 
 Read all of these against section 1: HIC and PR_CHO are measured against reliable
-targets with real room left; Tm2 is measured against a reliable target that no model
-here predicts, so 0.182 is close to the noise floor rather than to the ceiling.
+targets with real room left. Tm2 is measured against a reliable target
+(split-half 0.984) that **no Fv-sequence model here comes near** — the thirteen-assay
+sweep reaches 0.046 — so 0.182 sits far closer to the noise floor than to the ceiling of
+0.996. The exception, and it is informative rather than contradictory, is the
+sequence + isotype baseline at 0.251: the only model in this table that encodes isotype
+is the only one that moves on Tm2.
 
 ## 3D structural layer (December 2026)
 
@@ -382,10 +392,13 @@ What is **not** reproducible, stated plainly:
 - One of the five figures in the 2.7 results table (Tm2) does not reproduce under any
   seed tried; the other four fall inside the seed-to-seed range. See the reproduction
   note above.
-- The heldout submission is **not reproducible from this repository as it stands**:
-  there are no embeddings for those 80 antibodies here. The procedure to generate them is
-  documented in [`data/README.md`](data/README.md), so this is work not yet done rather
-  than information that was lost.
+- The heldout submission is **not reproducible from this repository as it stands**: the
+  embeddings for those 80 antibodies are not versioned here, and are not redistributed
+  for the licence reasons in [`data/README.md`](data/README.md). An archive of the
+  original per-residue representations is held privately; it has not yet been checked
+  against the generation procedure documented in that file, and until it has, neither
+  reproducing the submission nor regenerating the embeddings has been done. Either route
+  is open — this is work outstanding, not information lost.
 - The section 1 reliability analysis and the 3D results **do** reproduce bit-identically
   from the scripts and notebooks here, given the official dataset.
 

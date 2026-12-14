@@ -143,8 +143,14 @@ out-of-fold on the same official folds — reaches **+0.389 on Tonset, +0.259 on
 +0.180 on Tm2**. And the one model here that *does* encode isotype behaves accordingly:
 the sequence + isotype baseline scores **0.251 on Tm2**, above both the sweep (0.046) and
 isotype alone. That figure is unverified, but its direction is the point: on the thermal
-assays what moves the needle is isotype, and the constant domains are outside the window
-these models look through.
+assays what moves the needle is isotype.
+
+This is an association, not a causal demonstration. The natural reading — that the
+thermal signal sits largely in the constant domains, which none of these models sees —
+is consistent with the CH2 domain being the first transition to unfold in an IgG, but
+isotype co-varies with germline usage, format and development era, so a confound is not
+excluded. It is the hypothesis the data point to, and a model given the full heavy chain
+would test it directly.
 
 **HIC, HAC, PR_CHO and PR_Ova are where modelling has room and partly works.** Gaps of
 0.25 to 0.48 against reliable targets — the assays where an improvement is both possible
