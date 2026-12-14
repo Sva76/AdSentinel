@@ -107,6 +107,46 @@ If you don't have the ESM vectors file, AdSentinel will run with global + CDR zo
 
 ## Generating ESM embeddings from scratch
 
+### The heldout embeddings use a DIFFERENT procedure (measured December 2026)
+
+The 80 competition heldout antibodies (GDPa3) have their own archive of per-residue
+representations, held privately and not versioned here. It was examined directly in
+December 2026, and it does not match the procedure above.
+
+Each file holds `{'entry_id': str, 'per_residue_representations': {33: Tensor(L, 1280)}}`.
+All 80 entry ids are unique, match their file name and match a GDPa3 antibody; every
+tensor is `(L, 1280)` float32 and finite; L runs from 218 to 241. **Layer 33 is recorded
+in the file itself, not inferred.**
+
+The sequence that was embedded is settled by the length, exactly:
+
+| hypothesis | matches |
+|---|---|
+| `len(VH) + len(VL)` — plain concatenation | **80 / 80** |
+| `len(VH) + 15 + len(VL)` — the procedure above | **0 / 80** (all short by exactly 15) |
+| either, plus BOS and EOS | 0 / 80 |
+
+So the heldout embeddings were generated **without the linker**, while the 246 training
+vectors were generated **with** it. A model trained on one and applied to the other is
+being given features built two different ways. That is a train/test feature mismatch, and
+it produces the signature actually observed in the competition submission: cross-validation
+holds up, the heldout collapses on the weaker targets, and the strongest target (HIC)
+survives — the linker is only 6.1% of the pooled residues, so a small systematic
+perturbation passes a strong signal and destroys weak ones.
+
+**What is measured and what is not.** The 80 were measured here, directly, and the result
+is exact. That the 246 use the linker is what this file records as verified in December
+2026 against their own per-residue archive; that verification was **not** repeated in the
+session that measured the 80, because the 246 per-residue archive was not to hand. If both
+records stand, the two sets are not comparable as they are.
+
+The systematic offset between the two sets of mean vectors is 8% of the mean vector norm,
+with 258 of 1280 components shifted by more than one within-set standard deviation and a
+separation of 4.29 sd along the discriminating direction. **That figure is an upper bound
+on the artefact, not a measurement of it**: GDPa1 and GDPa3 are genuinely different
+antibody sets (GDPa3 is 100% IgG1, GDPa1 is mixed), so part of the separation is real.
+Decomposing it requires regenerating the 80 with the linker and comparing.
+
 If you want to regenerate the embeddings:
 
 ```bash
