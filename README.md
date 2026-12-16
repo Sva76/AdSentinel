@@ -11,7 +11,8 @@ Benchmark). Two things live here, and the first is probably the more useful of t
    data in the dataset itself. It changes how the leaderboard should be read.
    → [`docs/assay_reliability.md`](docs/assay_reliability.md)
 2. **AdSentinel 2.7**, an adaptive sequence-based model for the same benchmark, plus a
-   3D structural layer added in December 2026.
+   3D structural layer added in December 2026. The code was written with AI assistance —
+   see [How this work was made](#how-this-work-was-made).
    → [below](#2-adsentinel-27--the-model), and [`docs/3D_results.md`](docs/3D_results.md)
 3. **A pre-registered ablation and a frozen external validation on GDPa3**, run in
    December 2026 against a protocol frozen before any execution. The Body block is
@@ -608,10 +609,35 @@ What this repository is:
   selected per target
 - A 3D structural layer with one confirmed result on two assays out of thirteen, and
   the eleven negative results reported alongside it
+- A pre-registered ablation against a protocol frozen before any run, and an external
+  validation on 80 antibodies the model had never seen, with the inconclusive contrasts
+  reported as inconclusive rather than as absence of effect
 
 What it is not:
 
 - Not a 3D-aware physics model
-- Not state of the art on the GDPa1 leaderboard
-- Not a validated instrument: nothing here has been tested in a laboratory, and the
-  heldout correlations rest on a single competition submission
+- Not state of the art on the GDPa1 leaderboard: on the five assays the 2025 competition
+  covered, this model is numerically below the winning entries on all five
+- Not a validated instrument: nothing here has been tested in a laboratory
+
+---
+
+# How this work was made
+
+The research question, the direction of the investigation, and the decisions about what
+to test, what to count as evidence and what to withdraw are the author's. The technical
+implementation is not. The author does not program: every script, notebook and analysis
+in this repository was written with AI assistance, and run and directed by the author.
+
+This is stated rather than left to be inferred, because a reader deciding how much
+weight to put on these results is entitled to know how they were produced.
+
+It is also why the work is built the way it is. Code written this way needs checks that
+do not depend on trusting the person — or the tool — that wrote it, and those checks are
+the structure of this repository: protocols frozen with published SHA-256 hashes before
+any run, external review of the protocol and of the notebooks before they were executed,
+confidence intervals and multiplicity correction on every confirmatory claim, negative
+and inconclusive results reported as such, and claims narrowed when a review found them
+stronger than the evidence behind them. The record of that last one is deliberately kept
+in the open: see [`docs/ADDENDUM_01_isotype_in_body.md`](docs/ADDENDUM_01_isotype_in_body.md),
+which withdraws a claim made in an earlier version, and the commit history.
