@@ -10,6 +10,13 @@ Benchmark). Two things live here, and the first is probably the more useful of t
 2. **AdSentinel 2.7**, an adaptive sequence-based model for the same benchmark, plus a
    3D structural layer added in December 2026.
    → [below](#2-adsentinel-27--the-model), and [`docs/3D_results.md`](docs/3D_results.md)
+3. **A pre-registered ablation and a frozen external validation on GDPa3**, run in
+   December 2026 against a protocol frozen before any execution. The Body block is
+   confirmed to add information on top of full ESM-2; the CDR-zoom contrasts are
+   underpowered rather than negative; seven of twelve assays transfer out of
+   distribution.
+   → [`docs/ablation_gdpa1.md`](docs/ablation_gdpa1.md) and
+   [`docs/gdpa3_external_validation.md`](docs/gdpa3_external_validation.md)
 
 ---
 
@@ -247,10 +254,12 @@ Titer −0.028.
 > +0.08, against observed drops of 0.31 to 0.38. On a matched population the mismatch
 > accounts for roughly 6% to 26% of the collapse — not an upper bound, since the effect
 > could be larger on a population further from the training set. The rest is unexplained.
-> Regenerating heldout embeddings would be required, and is now possible:
-> [`data/README.md`](data/README.md) documents the original generation procedure, which
-> was recovered in December 2026 and verified against the stored per-residue embeddings
-> (246/246 identical).
+> **Done, December 2026.** The heldout embeddings were regenerated with the linker and
+> the model was validated against the released GDPa3 labels under a frozen protocol. The
+> figures in this note are superseded for the purpose of judging the model: see
+> [`docs/gdpa3_external_validation.md`](docs/gdpa3_external_validation.md). They are left
+> here because they document how the competition submission was actually produced, which
+> the new run does not change.
 >
 > The collapse from CV to heldout on PR_CHO, AC-SINS and Titer is consistent with the
 > competition's own published finding, that cross-validation scores on the public
@@ -304,6 +313,84 @@ gain. The gain is demonstrated on short-CDR-H3 antibodies and not on the regime 
 heldout set is enriched for. Radius of gyration was dropped after being measured as a
 chain-length proxy. Full detail, status labels and negative results:
 [`docs/3D_results.md`](docs/3D_results.md).
+
+---
+
+# 3. Pre-registered ablation and external validation (December 2026)
+
+Everything above this line was measured without a protocol fixed in advance. This
+section was not.
+
+## The ablation on GDPa1
+
+A 2×4×2 factorial over 15 fitted cells, against protocol **v3.2**, SHA-256
+`2c30d8dd43e20e01365f2e1075a2f664c3d965bd54c3c75a8470cc39e2707b9f`, frozen before any
+run and carried through four external reviews.
+
+| Contrast | Δρ | 95% CI | Holm *p* | outcome |
+|---|---|---|---|---|
+| C1 Pinze / thermal | +0.0275 | [−0.0021, +0.0583] | 0.4410 | INCONCLUSIVE |
+| C2 Pinze @ esm50 / Tm1 | +0.0616 | [−0.0089, +0.1378] | 0.4470 | INCONCLUSIVE |
+| **C3 Body / global** | **+0.1664** | **[+0.1264, +0.2056]** | **0.0008** | **SUPPORTS** |
+| C4 thermal selectivity | +0.0337 | [−0.0022, +0.0710] | 0.4410 | INCONCLUSIVE |
+
+**The Body block adds information on top of full ESM-2**, and the result survives Holm
+correction over eight tests at 62× below α.
+
+**The three CDR-zoom contrasts are underpowered, not negative.** All three fall below
+their own MDE and realized power is ~43%, 38%, 43%. Deciding them would take roughly
+**603–666 antibodies**, 2.5–2.8× GDPa1. No equivalence is demonstrated either: every
+TOST returns *p* = 1.0.
+
+**Click shows no average advantage**: Click4 − fixed = −0.0003, Click15 − fixed =
+−0.0079, none distinguishable from zero. Separately, per-fold selection and the
+majority vote agree on only **46.2%** of folds over 15 configurations, with 0 of 130
+runs unanimous — the cross-validation path and the prediction path would use different
+configurations in a substantial fraction of cases.
+
+A 600-permutation diagnostic with cluster-level derangement came back clean on all
+three assays tested. Total compute: 19 h 41 min.
+→ [`docs/ablation_gdpa1.md`](docs/ablation_gdpa1.md)
+
+## The external validation on GDPa3
+
+The model was fitted on all 246 GDPa1 antibodies, frozen, hashed, and only then scored
+against the 80 released GDPa3 antibodies. The gate recomputes the bundle hash and loads
+the predictions and the scoring procedure from the verified archive, not from memory.
+
+**Seven of twelve assays have a 95% interval excluding zero**: HAC +0.49, PR_Ova +0.44,
+HIC +0.41, Tm2 +0.30, AC-SINS pH 6.0 +0.25, SMAC +0.23, PR_CHO +0.23. Five do not,
+SEC %Monomer being the only negative one at −0.13.
+
+**No near neighbours.** Maximum identity of any GDPa3 antibody to the whole training set
+is **88.1%**, so the `>90%` stratum fixed in advance is empty, and no VH|VL pair is
+shared with GDPa1. Memorisation is excluded by construction rather than argued away.
+
+Against [Jiang et al. 2026](https://doi.org/10.1021/acs.jcim.6c02385), who ran the same
+GDPa1→GDPa3 design with descriptors and frozen embeddings, the mean over the seven
+matched assays is +0.152 against their best of +0.139 — but above their best on only 2
+of 7, and **below the competition winners on all five** assays they cover. Their work
+publishes no intervals, so *comparable* is the defensible word, not *better*.
+→ [`docs/gdpa3_external_validation.md`](docs/gdpa3_external_validation.md)
+
+## ESM-2 regeneration, verified
+
+Fresh ESM-2 inference from sequence reproduces all 246 published training vectors:
+minimum cosine **0.9999999999997**, maximum absolute difference 3.8 × 10⁻⁶. This closes
+the first of the two open questions in [`data/README.md`](data/README.md) — the recipe
+documented there is the one the vectors were generated with, now verified against the
+model and not only against stored tensors.
+
+## What is frozen and what is not redistributed
+
+The frozen protocol, its addendum and the validation notebook are versioned here:
+[`docs/PROTOCOL_ablation_v3.2_FROZEN.md`](docs/PROTOCOL_ablation_v3.2_FROZEN.md),
+[`docs/ADDENDUM_01_isotype_in_body.md`](docs/ADDENDUM_01_isotype_in_body.md),
+[`notebooks/AdSentinel_gdpa3_external.ipynb`](notebooks/AdSentinel_gdpa3_external.ipynb).
+
+No GDPa1 or GDPa3 data, no labels, no embeddings and no fitted models are redistributed
+here. The frozen bundle holds them and has stayed private. What is published is the
+procedure and the numbers computed with it.
 
 ---
 
@@ -368,10 +455,11 @@ AdSentinel/
 ├── tests/
 │   └── test_features.py
 │
-├── notebooks/                  # 3D structural layer (December 2026)
+├── notebooks/
 │   ├── AdSentinel_3D_01_ABodyBuilder2.ipynb         # 326 structures + features
 │   ├── AdSentinel_3D_02_Predictive_Validation.ipynb # confirmatory comparison
-│   └── AdSentinel_3D_03_Diagnostica.ipynb           # diagnostics
+│   ├── AdSentinel_3D_03_Diagnostica.ipynb           # diagnostics
+│   └── AdSentinel_gdpa3_external.ipynb              # frozen external validation
 │
 ├── docs/
 │   ├── assay_reliability.md    # how much of each GDPa1 column is predictable
@@ -379,6 +467,10 @@ AdSentinel/
 │   ├── figures/                # figures for the docs
 │   ├── 3D_results.md           # December 2026 addendum: what was measured
 │   ├── 3D_verification_and_theory.md
+│   ├── PROTOCOL_ablation_v3.2_FROZEN.md  # frozen before any run, 2026-12-15
+│   ├── ADDENDUM_01_isotype_in_body.md    # withdraws an overstated claim
+│   ├── ablation_gdpa1.md       # the 2x4x2 ablation: Body, Pinze, Click
+│   ├── gdpa3_external_validation.md      # twelve assays on 80 unseen antibodies
 │   └── expected_outputs/       # aggregate result tables for comparison
 │
 ├── data/
@@ -423,11 +515,21 @@ What is **not** reproducible, stated plainly:
   exactly, while the 246 generation logs record the embedded string as
   `VH + linker + VL` character-for-character, 246/246. The
   submission was therefore made with training and test features built two different ways.
-  Regenerating the 80 with the linker is the fix, and it is work outstanding rather than
-  information lost. See [`data/README.md`](data/README.md) for the measurement and for
-  what it does and does not establish.
+  Regenerating the 80 with the linker was the fix, and it has since been done: the
+  model was refitted on all 246 and scored against the released GDPa3 labels under a
+  frozen protocol, with linker-matched and linker-mismatched embeddings as a paired
+  comparison. See [`docs/gdpa3_external_validation.md`](docs/gdpa3_external_validation.md).
+  The submission itself remains irreproducible from this repository, and that does not
+  change.
 - The section 1 reliability analysis and the 3D results **do** reproduce bit-identically
   from the scripts and notebooks here, given the official dataset.
+- The section 3 ablation and external validation reproduce from
+  [`notebooks/AdSentinel_gdpa3_external.ipynb`](notebooks/AdSentinel_gdpa3_external.ipynb)
+  given the official datasets and the ESM vectors. The notebook refuses to run against a
+  protocol whose hash differs from the frozen one, against input files whose hashes
+  differ from those used in the ablation, or against sealed labels not bound to the CSV
+  they were sealed from. ESM-2 regeneration is verified against all 246 published
+  training vectors before anything is frozen.
 
 The 3D results carry their own status labels in
 [`docs/3D_results.md`](docs/3D_results.md): one confirmatory comparison, the rest

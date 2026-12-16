@@ -78,9 +78,13 @@ drifts.
 
 **Still open.** Two things, and they should not be assumed:
 
-1. whether a fresh ESM-2 inference from sequence reproduces these vectors. This is the real test of
-   the procedure as written here; everything above was verified against stored tensors, which shows
-   the pooling and the concatenation but not the inference itself.
+1. ~~whether a fresh ESM-2 inference from sequence reproduces these vectors.~~ **Closed,
+   December 2026.** Fresh inference was run from sequence for all 246 training antibodies and
+   compared against the published vectors: minimum cosine 0.9999999999997, maximum absolute
+   difference 3.8e-06 — float32 precision noise. The recipe as written above is the one the
+   vectors were generated with, now verified against the model and not only against stored
+   tensors. The per-antibody table is in the frozen bundle; the summary is in
+   [`../docs/gdpa3_external_validation.md`](../docs/gdpa3_external_validation.md).
 2. the convention for the 80 heldout antibodies, for which **no generation logs exist** — only the
    per-residue embeddings. The linker and the pooling are assumed to be the same, not shown to be.
 
