@@ -6,6 +6,14 @@ authors:
   - family-names: Vargiu
     given-names: Simona
 repository-code: https://github.com/Sva76/AdSentinel
+doi: 10.5281/zenodo.25301796
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25301796
+    description: Concept DOI — always resolves to the latest version
+  - type: doi
+    value: 10.5281/zenodo.25301797
+    description: Version DOI for v2.7.0
 license: Apache-2.0
 version: 2.7.0
 date-released: 2026-12-16

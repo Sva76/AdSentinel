@@ -1,5 +1,8 @@
 # AdSentinel
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25301796.svg)](https://doi.org/10.5281/zenodo.25301796)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 Work on the **GDPa1** antibody developability benchmark (Ginkgo Antibody Developability
 Benchmark). Two things live here, and the first is probably the more useful of the two:
 
@@ -552,6 +555,24 @@ What is **not** reproducible, stated plainly:
 The 3D results carry their own status labels in
 [`docs/3D_results.md`](docs/3D_results.md): one confirmatory comparison, the rest
 exploratory.
+
+---
+
+# Citing this work
+
+Archived on Zenodo with a DOI per release.
+
+> Vargiu, S. (2026). *AdSentinel* (v2.7.0). Zenodo.
+> https://doi.org/10.5281/zenodo.25301796
+
+Cite the **concept DOI** `10.5281/zenodo.25301796`, which always resolves to the latest
+version. The v2.7.0 snapshot has its own DOI, `10.5281/zenodo.25301797`, for when a
+specific version matters. Machine-readable metadata is in
+[`CITATION.cff`](CITATION.cff).
+
+The DOI covers this repository's code and documentation. It does **not** cover the GDPa1
+or GDPa3 datasets, which are Ginkgo Datapoints' and carry their own licence and
+attribution — see below.
 
 ---
 
