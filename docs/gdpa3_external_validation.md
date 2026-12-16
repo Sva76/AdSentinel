@@ -46,8 +46,14 @@ confermatoria, è una descrizione.
 
 L'identità massima di un anticorpo di GDPa3 verso tutto il training è **88,1%**. Lo
 strato `>90%` fissato in anticipo dal §7.1 è **vuoto**: 49 anticorpi sotto l'80%, 31 fra
-80 e 90. L'obiezione della memorizzazione è esclusa per costruzione, e fra i due strati
-popolati non c'è vantaggio sistematico per quello più vicino al training.
+80 e 90.
+
+Questo **esclude la duplicazione, non la somiglianza**, ed è la formulazione che usa il
+protocollo congelato. Un anticorpo all'88% di identità resta un parente stretto: il
+risultato non esclude che il modello si appoggi ai vicini, esclude che stia rileggendo
+righe su cui è stato addestrato. Fra i due strati popolati non c'è vantaggio sistematico
+per quello più vicino al training, il che è un indizio contro l'effetto vicinato senza
+chiuderlo.
 
 Zero coppie VH|VL di GDPa3 coincidono con una di GDPa1, su zero VH e zero VL identici.
 
@@ -76,9 +82,14 @@ Sui sette saggi appaiati con Jiang la media di AdSentinel è **+0.152** contro +
 +0.139 e +0.125 delle tre configurazioni pubblicate. AdSentinel supera il migliore dei
 tre su **2 saggi su 7**, Tm2 e PR_CHO, e resta sotto su HIC.
 
-**Contro i vincitori della competizione, sugli stessi 80 anticorpi, AdSentinel è sotto
-su tutti e cinque.** Su Tm2, PR_CHO e AC-SINS pH 7.4 il vincitore cade dentro
-l'intervallo di AdSentinel; su HIC e Titer no, e lì il distacco è reale.
+**Contro i vincitori della competizione, sugli stessi 80 anticorpi, AdSentinel è
+numericamente sotto su tutti e cinque.** Su Tm2, PR_CHO e AC-SINS pH 7.4 il vincitore
+cade dentro l'intervallo di AdSentinel; su HIC e Titer cade fuori.
+
+Che un valore cada fuori da un intervallo **non è un test appaiato della differenza**, ed
+è un'affermazione più debole: i valori dei vincitori sono stime singole la cui incertezza
+non è riportata, e un confronto corretto richiederebbe le loro predizioni per anticorpo,
+che non sono pubbliche. Il distacco su HIC e Titer è quindi osservato, non dimostrato.
 
 ## Limiti statistici, dichiarati
 

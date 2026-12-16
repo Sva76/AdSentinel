@@ -12,9 +12,9 @@ Benchmark). Two things live here, and the first is probably the more useful of t
    → [below](#2-adsentinel-27--the-model), and [`docs/3D_results.md`](docs/3D_results.md)
 3. **A pre-registered ablation and a frozen external validation on GDPa3**, run in
    December 2026 against a protocol frozen before any execution. The Body block is
-   confirmed to add information on top of full ESM-2; the CDR-zoom contrasts are
-   underpowered rather than negative; seven of twelve assays transfer out of
-   distribution.
+   confirmed to add information, pooled across the eligible assays; the CDR-zoom
+   contrasts are underpowered rather than negative; seven of twelve assays transfer out
+   of distribution.
    → [`docs/ablation_gdpa1.md`](docs/ablation_gdpa1.md) and
    [`docs/gdpa3_external_validation.md`](docs/gdpa3_external_validation.md)
 
@@ -334,8 +334,16 @@ run and carried through four external reviews.
 | **C3 Body / global** | **+0.1664** | **[+0.1264, +0.2056]** | **0.0008** | **SUPPORTS** |
 | C4 thermal selectivity | +0.0337 | [−0.0022, +0.0710] | 0.4410 | INCONCLUSIVE |
 
-**The Body block adds information on top of full ESM-2**, and the result survives Holm
-correction over eight tests at 62× below α.
+**The Body block adds information**, and the result survives Holm correction over eight
+tests at 62× below α.
+
+What C3 measures, stated precisely: it is the **main effect of Body ON vs OFF, pooled
+over the eleven eligible assays** and over the paired cells of the factorial, as the
+frozen protocol defines Endpoint G. It is *not* the increment of Body specifically on
+top of full 1280-dimensional ESM-2 — that is a separate, finer question. The design
+produces the per-ESM-level breakdown as an exploratory output, and this repository does
+not report it, because it was not written to a result file and is therefore not
+verifiable from what is published here.
 
 **The three CDR-zoom contrasts are underpowered, not negative.** All three fall below
 their own MDE and realized power is ~43%, 38%, 43%. Deciding them would take roughly
@@ -362,15 +370,24 @@ the predictions and the scoring procedure from the verified archive, not from me
 HIC +0.41, Tm2 +0.30, AC-SINS pH 6.0 +0.25, SMAC +0.23, PR_CHO +0.23. Five do not,
 SEC %Monomer being the only negative one at −0.13.
 
-**No near neighbours.** Maximum identity of any GDPa3 antibody to the whole training set
-is **88.1%**, so the `>90%` stratum fixed in advance is empty, and no VH|VL pair is
-shared with GDPa1. Memorisation is excluded by construction rather than argued away.
+**No duplicates, and no near neighbours above 90%.** Maximum identity of any GDPa3
+antibody to the whole training set is **88.1%**, so the `>90%` stratum fixed in advance
+is empty, and no VH|VL pair is shared with GDPa1. That **excludes duplication, not
+similarity** — the frozen protocol says so in those words. An antibody at 88% identity
+is still a close relative, and the result does not rule out that the model is keying on
+neighbours; it rules out that it is reading back rows it was trained on. Across the two
+populated strata there is no systematic advantage for the closer one, which is evidence
+against a near-neighbour effect without settling it.
 
 Against [Jiang et al. 2026](https://doi.org/10.1021/acs.jcim.6c02385), who ran the same
 GDPa1→GDPa3 design with descriptors and frozen embeddings, the mean over the seven
 matched assays is +0.152 against their best of +0.139 — but above their best on only 2
-of 7, and **below the competition winners on all five** assays they cover. Their work
-publishes no intervals, so *comparable* is the defensible word, not *better*.
+of 7, and **numerically below the competition winners on all five** assays they cover.
+Neither comparison carries a test: Jiang et al. publish no intervals, and the winners'
+figures are single values whose own uncertainty is not reported, so *comparable* is the
+defensible word for the first and *numerically below* for the second. On HIC and Titer
+the winner falls outside AdSentinel's interval, which is a weaker statement than a
+paired test of the difference and should not be read as one.
 → [`docs/gdpa3_external_validation.md`](docs/gdpa3_external_validation.md)
 
 ## ESM-2 regeneration, verified
@@ -459,6 +476,7 @@ AdSentinel/
 │   ├── AdSentinel_3D_01_ABodyBuilder2.ipynb         # 326 structures + features
 │   ├── AdSentinel_3D_02_Predictive_Validation.ipynb # confirmatory comparison
 │   ├── AdSentinel_3D_03_Diagnostica.ipynb           # diagnostics
+│   ├── AdSentinel_ablation_full_GDPa1.ipynb         # the 2x4x2 pre-registered ablation
 │   └── AdSentinel_gdpa3_external.ipynb              # frozen external validation
 │
 ├── docs/

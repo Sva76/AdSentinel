@@ -20,7 +20,8 @@ B-primary su 197 cluster ricostruiti a soglia di identità 0.15, B-narrow sui 24
 anticorpi, B-wide sui 5 fold. Correzione di **Holm su m = 8** — quattro test di
 superiorità e quattro TOST di equivalenza.
 
-Costo complessivo: **19 h 41 min** di calcolo su CPU.
+Costo complessivo: **19 h 41 min** di calcolo su CPU. Notebook:
+[`../notebooks/AdSentinel_ablation_full_GDPa1.ipynb`](../notebooks/AdSentinel_ablation_full_GDPa1.ipynb).
 
 ## Risultati confermatori
 
@@ -31,9 +32,17 @@ Costo complessivo: **19 h 41 min** di calcolo su CPU.
 | C3 Body/global | +0.1664 | [+0.1264, +0.2056] | 0.0202 | 0.0565 | 0.0008 | **SUPPORTS** |
 | C4 selectivity | +0.0337 | [-0.0022, +0.0710] | 0.0189 | 0.0528 | 0.4410 | **INCONCLUSIVE** |
 
-**Il blocco Body aggiunge informazione sopra ESM-2 completo.** Δρ = +0.1664
-[+0.1264, +0.2056], p corretto per Holm = 0.0008, cioè 62 volte sotto α = 0.05. È il
-risultato principale e sopravvive alla correzione per molteplicità.
+**Il blocco Body aggiunge informazione.** Δρ = +0.1664 [+0.1264, +0.2056], p corretto
+per Holm = 0.0008, cioè 62 volte sotto α = 0.05. È il risultato principale e sopravvive
+alla correzione per molteplicità.
+
+**Che cosa misura C3, detto con precisione.** È l'**effetto principale di Body ON contro
+OFF, messo in pool sugli undici saggi idonei** e sulle celle appaiate del fattoriale,
+come il protocollo congelato definisce l'Endpoint G. **Non** è l'incremento del Body
+specificamente sopra ESM-2 completo a 1280 dimensioni, che è una domanda più fine e
+separata. Il disegno produce anche la scomposizione per livello di ESM come risultato
+esplorativo, e questo repository non la riporta, perché non fu scritta su un file di
+risultati e quindi non è verificabile da quanto è pubblicato qui.
 
 **I tre contrasti sulle Pinze sono inconclusivi, non negativi.** Tutti e tre cadono
 sotto il proprio MDE (rapporti 0.64, 0.59, 0.64) e la potenza realizzata è ~43%, 38%,
@@ -76,9 +85,16 @@ B-primary. **Post-hoc: non fa parte della famiglia confermatoria.**
 | Titer | -0.088 | +0.006 | +0.059 | +0.147 | [+0.034, +0.263] | **sì** |
 
 Il residuo oltre l'isotipo esclude lo zero su **HIC, SMAC e Titer** e lo include sugli
-altri dieci. Su Tonset, Tm1 e Tm2 il Body è quasi interamente l'isotipo: il residuo
-vale +0.002, +0.0005 e +0.083. Su SEC %Monomer e Tonset la sola colonna dell'isotipo
-raggiunge ρ = +0.405 e +0.389.
+altri dieci. Su SEC %Monomer e Tonset la sola colonna dell'isotipo raggiunge ρ = +0.405
+e +0.389.
+
+**Su Tonset e Tm1 il residuo è indistinguibile da zero** — +0.0025 e +0.0005, con
+intervalli stretti attorno allo zero — e lì l'isotipo spiega quasi tutto il Body.
+**Tm2 è un caso diverso e non va accomunato ai primi due**: il residuo vale +0.0829
+[−0.0064, +0.1818], un intervallo largo che manca lo zero per poco. Dire che su Tm2 il
+Body è interamente isotipo non è sostenuto dai dati, ed è precisamente l'affermazione
+che [`ADDENDUM_01_isotype_in_body.md`](ADDENDUM_01_isotype_in_body.md) ritira. Resta
+un'ipotesi esplorativa, non una conclusione.
 
 Questa decomposizione ha poi trovato una corrispondenza indipendente nella validazione
 esterna: i tre saggi che su GDPa1 poggiavano di più sull'isotipo sono fra quelli che su
