@@ -518,6 +518,44 @@ The model uses:
   reproduction note above. A single-seed point estimate from this pipeline should not
   be compared against another model's to three decimals.
 
+## Reproducing from the official datasets alone
+
+No GDPa1 or GDPa3 data is redistributed here, and neither are the two files derived
+from it that the pipeline needs. Both can be rebuilt from the official datasets, so the
+repository is self-sufficient for anyone who holds them:
+
+```bash
+pip install -r requirements.txt
+# ANARCI also needs HMMER, which no requirements file can install:
+#   conda install -c bioconda anarci hmmer     (or apt-get install hmmer)
+
+# 1. the ESM-2 vectors — about ten minutes on CPU, under a minute on a GPU
+python scripts/regenerate_esm_vectors.py \
+    --csv data/GDPa1_v1.2_20250814.csv --out data/AbSentinel_vectors_1280.csv
+
+# 2. the B-primary clusters used by the ablation's bootstrap
+python scripts/build_bprimary_clusters.py \
+    --csv data/GDPa1_v1.2_20250814.csv --out b_primary_clusters.npy
+
+# 3. the section 1 reliability audit, from the official workbook
+python scripts/assay_reliability.py --xlsx GDPa1_v1.2_20250814_full.xlsx \
+    --csv data/GDPa1_v1.2_20250814.csv
+
+# 4. AdSentinel with Body, Pinze and Click, on the official folds
+python -m adsentinel.train_cv \
+    --train-csv data/GDPa1_v1.2_20250814.csv --out-csv oof.csv --seed 42
+```
+
+Then `notebooks/AdSentinel_ablation_full_GDPa1.ipynb` and
+`notebooks/AdSentinel_gdpa3_external.ipynb` for the ablation and the external
+validation.
+
+**One thing to know about step 1.** A regenerated vectors file is numerically the
+original — minimum cosine 0.9999999999997 over all 246, maximum absolute difference
+3.8e-06 — but not byte-identical, so its SHA-256 will not match the one the ablation
+recorded. The GDPa3 notebook checks that hash and halts. Set `ALLOW_REGENERATED = True`
+in its input cell to proceed; the manifest then records which inputs were regenerated.
+
 What is **not** reproducible, stated plainly:
 
 - The official GDPa1 CSV and the pre-computed ESM-2 embeddings are not versioned here;

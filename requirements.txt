@@ -1,5 +1,29 @@
+# Core pipeline: the section 1 reliability audit, AdSentinel 2.7, the ablation
+# and the GDPa3 external validation all run with these.
 pandas
 numpy
-scikit-learn
-xgboost
 scipy
+scikit-learn==1.9.1
+xgboost==3.4.1
+openpyxl
+
+# ESM-2 embeddings. Needed to regenerate AbSentinel_vectors_1280.csv, which is
+# not redistributed here: see data/README.md and
+# scripts/regenerate_esm_vectors.py.
+fair-esm
+torch
+
+# AHo numbering. Needed by the GDPa3 external validation, which numbers the 80
+# heldout antibodies itself because GDPa3 ships no alignments.
+# ANARCI additionally needs HMMER (hmmscan), a system package that no Python
+# requirements file can install:
+#     conda install -c bioconda anarci hmmer
+#   or  apt-get install hmmer  &&  pip install git+https://github.com/oxpig/ANARCI.git
+anarci
+biopython
+
+# 3D structural layer only (notebooks/AdSentinel_3D_*.ipynb). Not needed for
+# anything above.
+# ImmuneBuilder
+# openmm
+# pdbfixer
