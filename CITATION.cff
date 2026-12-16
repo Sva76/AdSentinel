@@ -7,8 +7,20 @@ authors:
     given-names: Simona
 repository-code: https://github.com/Sva76/AdSentinel
 license: Apache-2.0
+version: 2.7.0
+date-released: 2026-12-16
+keywords:
+  - antibody developability
+  - protein language models
+  - ESM-2
+  - external validation
+  - GDPa1
+  - ablation study
 abstract: >-
   Adaptive model for antibody developability prediction on the GDPa1 benchmark,
   combining sequence descriptors, CDR-region metrics and ESM-2 embeddings, with
   a per-property feature-selection mechanism, and a structural layer built on
-  ABodyBuilder2-predicted Fv structures.
+  ABodyBuilder2-predicted Fv structures. Version 2.7 adds a pre-registered
+  ablation of the feature blocks on GDPa1, with cluster-bootstrap intervals,
+  Holm correction and a permutation leakage diagnostic, and a frozen external
+  validation on the 80 held-out antibodies of GDPa3.
